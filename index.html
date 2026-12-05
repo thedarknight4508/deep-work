@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deep Work</title>
+<meta name="theme-color" content="#0f1220">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0f1220;--card:#191d30;--ink:#eef0fa;--mut:#9aa1bd;--line:#2c3250;--acc:#8b9cff;--ok:#43d19e;--warn:#ffb454;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 16px 96px}
+h1{font-size:24px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 10px}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:42px}
+input,select{background:var(--bg);width:100%;min-width:0;font-size:16px}
+button{cursor:pointer}.pri{background:var(--acc);border-color:var(--acc);color:#0f1220;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center}.row>.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.mut{color:var(--mut);font-size:13px}.big{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
+.item{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.item:first-of-type{border-top:0}
+.item .grow{flex:1;min-width:0;overflow-wrap:anywhere}.done .t{text-decoration:line-through;color:var(--mut)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--acc)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.tabs button{flex:1;padding:8px 4px}.on{border-color:var(--acc);color:var(--acc)}
+.pri.on{color:#0f1220}
+.cols{display:flex;gap:6px;align-items:flex-end;height:140px}.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mut)}
+.cols i{width:100%;max-width:28px;background:var(--acc);border-radius:5px 5px 0 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;background:none;font-size:12px;padding:8px 0;color:var(--mut)}nav button.on{color:var(--acc);font-weight:700}
+.tl{position:relative;height:648px;margin-left:44px}.tl .h{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.tl .h span{position:absolute;right:calc(100% + 8px);top:-9px;font-size:11px;color:var(--mut)}
+.tl button{position:absolute;left:4px;right:0;min-height:0;padding:0 8px;text-align:left;overflow:hidden;white-space:nowrap;font-size:12px;background:#2d3564;border-color:var(--acc);line-height:1.2}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(380px,calc(100% - 32px))}
+dialog::backdrop{background:#000a}dialog label{display:block;margin-bottom:10px;font-size:13px;color:var(--mut)}
+svg{width:100%;height:auto}svg text{fill:var(--mut);font-size:11px}
+</style></head><body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"><form id="form"><h2 id="dt"></h2><div id="df"></div><p id="de" style="color:var(--warn)"></p>
+<div class="row"><button type="button" id="dd">Sil</button><span class="grow"></span><button type="button" id="dc">Vazgeç</button><button class="pri">Kaydet</button></div></form></dialog>
+<script>
+"use strict";
+const KEY="deepwork-v1";
+const DEF={subjects:["TYT Matematik","Geometri","TYT Fizik","TYT Kimya","TYT Biyoloji","TYT Türkçe","AYT Matematik","AYT Fizik","AYT Kimya","AYT Biyoloji","Deneme Analizi"],log:{},run:null,tasks:{},blocks:{},exams:[]};
+let D=JSON.parse(JSON.stringify(DEF));
+try{Object.assign(D,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){alert("Kayıt yapılamadı. Telefonda yer kalmamış olabilir.")}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const key=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>key(new Date());
+const shift=(k,n)=>{const d=new Date(k+"T12:00");d.setDate(d.getDate()+n);return key(d)};
+const monday=k=>shift(k,-((new Date(k+"T12:00").getDay()+6)%7));
+const label=(k,o={weekday:"long",day:"numeric",month:"long"})=>new Date(k+"T12:00").toLocaleDateString("tr-TR",o);
+const dur=s=>{const m=Math.floor(s/60);return m>=60?Math.floor(m/60)+" sa "+(m%60)+" dk":m+" dk"};
+const clock=s=>pad(Math.floor(s/3600))+":"+pad(Math.floor(s/60)%60)+":"+pad(Math.floor(s%60));
+
+/* kronometre: başlangıç anı saklanır, uygulama kapansa da süre doğru kalır */
+function split(from,to){const out={};while(from<to){const n=new Date(from);n.setHours(24,0,0,0);const end=Math.min(to,+n);out[key(new Date(from))]=(end-from)/1000;from=end}return out}
+function secs(day,sub){let t=(D.log[day]||{})[sub]||0;if(D.run&&D.run.s===sub)t+=split(D.run.t,Date.now())[day]||0;return t}
+const daySubs=day=>[...new Set([...D.subjects,...Object.keys(D.log[day]||{}),D.run?D.run.s:null])].filter(Boolean);
+const dayTotal=day=>daySubs(day).reduce((a,s)=>a+secs(day,s),0);
+function stop(){if(!D.run)return;const parts=split(D.run.t,Date.now());for(const k in parts){D.log[k]=D.log[k]||{};D.log[k][D.run.s]=(D.log[k][D.run.s]||0)+parts[k]}D.run=null}
+function toggle(s){const same=D.run&&D.run.s===s;stop();if(!same)D.run={s,t:Date.now()};save();render()}
+
+/* ortak form penceresi */
+let onOk,onDel;
+function ask(title,fields,ok,del){
+  $("#dt").textContent=title;$("#de").textContent="";
+  $("#df").innerHTML=fields.map(f=>"<label>"+f.l+(f.opts?'<select name="'+f.n+'">'+f.opts.map(o=>"<option"+(o===f.v?" selected":"")+">"+esc(o)+"</option>").join("")+"</select>":'<input name="'+f.n+'" type="'+(f.type||"text")+'" value="'+esc(f.v??"")+'"'+(f.type==="number"?' min="0" inputmode="numeric"':"")+(f.req?" required":"")+">")+"</label>").join("");
+  onOk=ok;onDel=del;$("#dd").hidden=!del;$("#dlg").showModal();
+}
+$("#form").onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));const err=onOk(v);if(err){$("#de").textContent=err;return}save();$("#dlg").close();render()};
+$("#dc").onclick=()=>$("#dlg").close();
+$("#dd").onclick=()=>{if(confirm("Silinsin mi?")){onDel();save();$("#dlg").close();render()}};
+
+let tab="sayac",day=today(),etype="TYT",acts={};
+const btn=(text,fn,cls="")=>{const id="a"+Object.keys(acts).length;acts[id]=fn;return '<button type="button" class="'+cls+'" data-a="'+id+'">'+text+"</button>"};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)acts[b.dataset.a]()});
+const dayNav=()=>'<div class="row">'+btn("‹",()=>{day=shift(day,-1);render()})+'<div class="grow" style="text-align:center"><b>'+label(day)+"</b></div>"+btn("›",()=>{day=shift(day,1);render()})+"</div><br>";
+
+const V={};
+V.sayac=()=>{
+  const t=today(),r=D.run;
+  return '<h1>Deep Work</h1><div class="card"><div class="mut" style="text-align:center">'+(r?esc(r.s)+" çalışılıyor":"Bugünkü toplam")+'</div><div class="big" id="big">'+clock(r?(Date.now()-r.t)/1000:dayTotal(t))+'</div><div class="mut" style="text-align:center">Bugün: <span id="tot">'+dur(dayTotal(t))+'</span></div></div><div class="card">'+
+  daySubs(t).map(s=>{const on=r&&r.s===s;return '<div class="item">'+btn(on?"■":"▶",()=>toggle(s),on?"pri":"")+'<div class="grow">'+esc(s)+'<div class="mut" data-s="'+esc(s)+'">'+clock(secs(t,s))+"</div></div>"+btn("⋯",()=>editSub(s))+"</div>"}).join("")+
+  "</div>"+btn("+ Ders / iş ekle",()=>ask("Yeni sayaç",[{l:"Adı",n:"n",req:1}],v=>{const n=v.n.trim();if(!n)return "Bir ad yaz.";if(D.subjects.includes(n))return "Bu ad zaten var.";D.subjects.push(n)}),"pri");
+};
+function editSub(s){ask(s,[{l:"Bugün elle eklenecek süre (dakika)",n:"m",type:"number"}],v=>{const m=+v.m||0;if(m){const t=today();D.log[t]=D.log[t]||{};D.log[t][s]=(D.log[t][s]||0)+m*60}},()=>{if(D.run&&D.run.s===s)stop();D.subjects=D.subjects.filter(x=>x!==s)})}
+
+/* koç tarzı haftalık program */
+const week=()=>[...Array(7)].map((_,i)=>shift(monday(day),i));
+function taskForm(k,t){
+  const v=t||{s:D.subjects[0],n:"",m:"",q:""};
+  ask(label(k,{weekday:"long"})+" görevi",[{l:"Ders",n:"s",opts:[...new Set([v.s,...D.subjects])].filter(Boolean),v:v.s},{l:"Ne yapılacak?",n:"n",v:v.n},{l:"Hedef süre (dakika)",n:"m",type:"number",v:v.m},{l:"Hedef soru sayısı",n:"q",type:"number",v:v.q}],
+  f=>{if(!f.s)return "Önce Sayaç ekranından bir ders ekle.";const o={s:f.s,n:f.n.trim(),m:+f.m||0,q:+f.q||0,d:t?t.d:false};D.tasks[k]=D.tasks[k]||[];if(t)Object.assign(t,o);else D.tasks[k].push(o)},
+  t&&(()=>D.tasks[k].splice(D.tasks[k].indexOf(t),1)));
+}
+function coach(w){
+  const all=w.flatMap(k=>(D.tasks[k]||[]).map(t=>({...t,k})));
+  if(!all.length)return "Bu haftaya görev yaz. İlerledikçe koç özeti burada oluşacak.";
+  const done=all.filter(t=>t.d).length,late=all.filter(t=>!t.d&&t.k<today()),out=["Haftanın "+all.length+" görevinden "+done+" tanesi bitti (%"+Math.round(done/all.length*100)+")."];
+  if(late.length){const c={};late.forEach(t=>c[t.s]=(c[t.s]||0)+1);const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];out.push(late.length+" görev gecikti. En çok biriken ders: "+top[0]+".")}
+  else out.push("Geciken görevin yok.");
+  const goal={};all.forEach(t=>goal[t.s]=(goal[t.s]||0)+t.m*60);
+  const gap=Object.entries(goal).map(([s,g])=>[s,g-w.reduce((a,k)=>a+secs(k,s),0)]).sort((a,b)=>b[1]-a[1])[0];
+  if(gap&&gap[1]>=60)out.push("Süre hedefine en uzak ders: "+gap[0]+", "+dur(gap[1])+" kaldı.");
+  return out.join(" ");
+}
+V.program=()=>{
+  const w=week();
+  return "<h1>Haftalık program</h1><div class='row'>"+btn("‹ Hafta",()=>{day=shift(day,-7);render()})+'<div class="grow mut" style="text-align:center">'+label(w[0],{day:"numeric",month:"short"})+" – "+label(w[6],{day:"numeric",month:"short"})+"</div>"+btn("Hafta ›",()=>{day=shift(day,7);render()})+'</div><br><div class="card"><h2>Koç özeti</h2>'+esc(coach(w))+"</div>"+
+  w.map(k=>'<div class="card"><div class="row"><h2 class="grow">'+label(k,{weekday:"long",day:"numeric"})+(k===today()?" · bugün":"")+"</h2>"+btn("+",()=>taskForm(k))+"</div>"+
+    (D.tasks[k]||[]).map(t=>'<div class="item'+(t.d?" done":"")+'">'+btn(t.d?"✓":"○",()=>{t.d=!t.d;save();render()},t.d?"pri":"")+'<div class="grow"><div class="t">'+esc(t.s+(t.n?": "+t.n:""))+'</div><div class="mut">'+[t.m?dur(secs(k,t.s))+" / "+dur(t.m*60):"",t.q?t.q+" soru":""].filter(Boolean).join(" · ")+"</div></div>"+btn("⋯",()=>taskForm(k,t))+"</div>").join("")+"</div>").join("")+
+  btn("Geçen haftanın programını kopyala",()=>{if(w.some(k=>(D.tasks[k]||[]).length))return alert("Bu haftada zaten görev var.");let n=0;w.forEach(k=>{const old=D.tasks[shift(k,-7)]||[];n+=old.length;D.tasks[k]=old.map(t=>({...t,d:false}))});if(!n)return alert("Geçen haftada görev yok.");save();render()});
+};
+
+/* zaman bloklama, 06:00–24:00 */
+const mins=v=>{const [h,m]=v.split(":").map(Number);return h*60+m};
+const hm=m=>pad(Math.floor(m/60)%24)+":"+pad(m%60);
+function blockForm(b){
+  const list=D.blocks[day]=D.blocks[day]||[];const last=list.length?Math.max(...list.map(x=>x.e)):540;
+  const v=b||{n:"",s:Math.min(last,1380),e:Math.min(last,1380)+60};
+  ask(b?"Bloğu düzenle":"Yeni blok",[{l:"Ne yapacaksın?",n:"n",v:v.n,req:1},{l:"Başlangıç",n:"s",type:"time",v:hm(v.s),req:1},{l:"Bitiş (gece yarısı için 00:00)",n:"e",type:"time",v:hm(v.e),req:1}],f=>{
+    const s=mins(f.s),e=mins(f.e)||1440;
+    if(s<360)return "Çizelge 06:00'da başlıyor.";if(e<=s)return "Bitiş başlangıçtan sonra olmalı.";
+    if(list.some(x=>x!==b&&s<x.e&&e>x.s))return "Bu saatler başka bir blokla çakışıyor.";
+    const o={n:f.n.trim(),s,e};if(b)Object.assign(b,o);else list.push(o);list.sort((a,c)=>a.s-c.s)},
+  b&&(()=>list.splice(list.indexOf(b),1)));
+}
+V.plan=()=>"<h1>Zaman bloklama</h1>"+dayNav()+btn("+ Blok ekle",()=>blockForm(),"pri")+'<br><br><div class="card"><div class="tl">'+
+  [...Array(19)].map((_,i)=>'<div class="h" style="top:'+i*36+'px"><span>'+pad((i+6)%24)+":00</span></div>").join("")+
+  (D.blocks[day]||[]).map(b=>{const id="a"+Object.keys(acts).length;acts[id]=()=>blockForm(b);return '<button type="button" data-a="'+id+'" style="top:'+(b.s-360)*.6+"px;height:"+Math.max((b.e-b.s)*.6-2,12)+'px">'+hm(b.s)+"–"+hm(b.e)+" "+esc(b.n)+"</button>"}).join("")+"</div></div>";
+
+/* denemeler: net = doğru - yanlış/4 */
+const EX={TYT:[["Türkçe",40],["Sosyal",20],["Matematik",40],["Fen",20]],AYT:[["Matematik",40],["Fen",40]]};
+const num=n=>(Math.round(n*100)/100).toLocaleString("tr-TR");
+const net=(x,i)=>x.r[i][0]-x.r[i][1]/4;
+const total=x=>x.r.reduce((a,_,i)=>a+net(x,i),0);
+function examForm(x){
+  const t=x?x.t:etype;
+  ask(t+" denemesi",[{l:"Tarih",n:"date",type:"date",v:x?x.date:today(),req:1},{l:"Yayın / ad",n:"n",v:x?x.n:""},...EX[t].flatMap(([s,c],i)=>[{l:s+" doğru ("+c+" soru)",n:"d"+i,type:"number",v:x?x.r[i][0]:""},{l:s+" yanlış",n:"y"+i,type:"number",v:x?x.r[i][1]:""}])],f=>{
+    const r=EX[t].map((_,i)=>[+f["d"+i]||0,+f["y"+i]||0]);
+    const bad=EX[t].findIndex(([,c],i)=>r[i][0]+r[i][1]>c);if(bad>=0)return EX[t][bad][0]+": doğru ve yanlış toplamı soru sayısını geçiyor.";
+    const o={t,date:f.date,n:f.n.trim(),r};if(x)Object.assign(x,o);else D.exams.push(o);D.exams.sort((a,b)=>a.date.localeCompare(b.date))},
+  x&&(()=>D.exams.splice(D.exams.indexOf(x),1)));
+}
+function chart(a){
+  if(!a.length)return '<p class="mut">İlk denemeni eklediğinde net grafiği burada çıkacak.</p>';
+  const max=EX[etype].reduce((s,[,c])=>s+c,0),X=i=>a.length===1?170:34+i*(292/(a.length-1)),Y=v=>130-Math.max(v,0)/max*115;
+  return '<svg viewBox="0 0 340 145" role="img" aria-label="Net grafiği">'+[0,max/2,max].map(v=>'<line x1="28" x2="334" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#2c3250"/><text x="0" y="'+(Y(v)+4)+'">'+v+"</text>").join("")+'<polyline fill="none" stroke="#8b9cff" stroke-width="2.5" points="'+a.map((x,i)=>X(i)+","+Y(total(x))).join(" ")+'"/>'+a.map((x,i)=>'<circle cx="'+X(i)+'" cy="'+Y(total(x))+'" r="4" fill="#8b9cff"/>').join("")+"</svg>";
+}
+V.deneme=()=>{
+  const a=D.exams.filter(x=>x.t===etype);
+  return '<h1>Denemeler</h1><div class="tabs">'+["TYT","AYT"].map(t=>btn(t+(t==="AYT"?" (SAY)":""),()=>{etype=t;render()},etype===t?"on":"")).join("")+'</div><div class="card"><h2>Toplam net</h2>'+chart(a.slice(-12))+"</div>"+btn("+ Deneme ekle",()=>examForm(),"pri")+"<br><br>"+
+  a.slice().reverse().map(x=>'<div class="card"><div class="row"><div class="grow"><b>'+num(total(x))+" net</b><div class='mut'>"+label(x.date,{day:"numeric",month:"long"})+(x.n?" · "+esc(x.n):"")+"</div></div>"+btn("⋯",()=>examForm(x))+"</div>"+EX[x.t].map(([s,c],i)=>'<div class="item"><div class="grow">'+s+'<div class="mut">'+x.r[i][0]+" doğru · "+x.r[i][1]+" yanlış · "+(c-x.r[i][0]-x.r[i][1])+" boş</div></div><b>"+num(net(x,i))+"</b></div>").join("")+"</div>").join("");
+};
+
+V.grafik=()=>{
+  const w=week(),vals=w.map(dayTotal),max=Math.max(3600,...vals);
+  const subs=[...new Set(w.flatMap(daySubs))].map(s=>[s,w.reduce((a,k)=>a+secs(k,s),0)]).filter(x=>x[1]>=1).sort((a,b)=>b[1]-a[1]);
+  const bars=(list,m)=>list.length?list.map(([s,v])=>'<div class="item"><div class="grow"><div class="row"><span class="grow">'+esc(s)+'</span><span class="mut">'+dur(v)+'</span></div><div class="bar"><i style="width:'+v/m*100+'%"></i></div></div></div>').join(""):'<p class="mut">Kayıt yok. Sayaç ekranından bir kronometre başlat.</p>';
+  const ds=daySubs(day).map(s=>[s,secs(day,s)]).filter(x=>x[1]>=1).sort((a,b)=>b[1]-a[1]);
+  return "<h1>Grafikler</h1>"+dayNav()+'<div class="card"><h2>Seçili gün: '+dur(dayTotal(day))+"</h2>"+bars(ds,ds[0]?ds[0][1]:1)+'</div><div class="card"><h2>Hafta: '+dur(vals.reduce((a,b)=>a+b,0))+'</h2><div class="cols">'+w.map((k,i)=>"<div><span>"+(vals[i]/3600).toFixed(1)+'</span><i style="height:'+vals[i]/max*75+'%"></i><span>'+label(k,{weekday:"short"})+"</span></div>").join("")+'</div><p class="mut">Sayılar saat cinsinden.</p></div><div class="card"><h2>Haftanın ders dağılımı</h2>'+bars(subs,subs[0]?subs[0][1]:1)+'</div><div class="card"><h2>Yedek</h2><p class="mut">Kayıtların yalnızca bu telefonda durur. Arada bir yedek al.</p><div class="row">'+btn("Yedek al",backup)+btn("Yedekten yükle",()=>$("#file").click())+'</div><input type="file" id="file" accept=".json,application/json" hidden></div>';
+};
+function backup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:"application/json"}));a.download="deepwork-yedek-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+document.addEventListener("change",async e=>{
+  if(e.target.id!=="file"||!e.target.files[0])return;
+  try{const o=JSON.parse(await e.target.files[0].text());if(!Array.isArray(o.subjects)||!o.log||!Array.isArray(o.exams))throw 0;
+    if(confirm("Şu anki kayıtların yerine yedek yüklensin mi?")){D=Object.assign(JSON.parse(JSON.stringify(DEF)),o);save();render()}}
+  catch(x){alert("Bu dosya bir Deep Work yedeği değil.")}
+  e.target.value="";
+});
+
+const TABS=[["sayac","Sayaç"],["program","Program"],["plan","Bloklar"],["deneme","Deneme"],["grafik","Grafik"]];
+function render(){
+  acts={};$("#app").innerHTML=V[tab]();
+  $("#nav").innerHTML=TABS.map(([k,t])=>btn(t,()=>{tab=k;day=today();render();scrollTo(0,0)},tab===k?"on":"")).join("");
+}
+setInterval(()=>{
+  if(tab!=="sayac"||!D.run)return;const t=today();
+  $("#big").textContent=clock((Date.now()-D.run.t)/1000);$("#tot").textContent=dur(dayTotal(t));
+  document.querySelectorAll("[data-s]").forEach(e=>e.textContent=clock(secs(t,e.dataset.s)));
+},500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#dlg").open)render()});
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+</script></body></html>
