@@ -63,14 +63,22 @@ dialog::backdrop{background:#000a}label.fl,dialog label{display:block;margin-bot
 .sr{margin-bottom:12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}
 svg{width:100%;height:auto}svg text{fill:var(--mut);font-size:11px}
 svg .gl{stroke:var(--line)}svg .ln{fill:none;stroke:var(--acc);stroke-width:2.5}svg .pt{fill:var(--acc)}
+#cfm{width:min(340px,calc(100% - 32px))}#cfm p{margin:4px 0 16px;font-size:16px;line-height:1.4}
+#cfm .row{justify-content:flex-end;gap:8px}#cfm .bad{background:#e5484d;border-color:#e5484d;color:#fff;font-weight:700}
 </style></head><body>
 <main id="app"></main>
 <nav id="nav" hidden></nav>
 <dialog id="dlg"><form id="form"><h2 id="dt"></h2><div id="df"></div><p id="de" style="color:var(--warn)"></p>
 <div class="row act"><button type="button" id="dd">Sil</button><span class="grow"></span><button type="button" id="dc">Vazgeç</button><button class="pri">Kaydet</button></div></form></dialog>
+<dialog id="cfm"><p id="cm"></p><div class="row"><button type="button" id="cn">Vazgeç</button><button type="button" id="cy" class="pri">Tamam</button></div></dialog>
 <script>
 "use strict";
-const VER="2.2";
+const VER="2.3";
+function cfm(msg,yes,no,danger){return new Promise(r=>{const d=document.getElementById("cfm"),Y=document.getElementById("cy"),N=document.getElementById("cn");
+  document.getElementById("cm").textContent=msg;Y.textContent=yes||"Tamam";Y.className=danger?"bad":"pri";N.textContent=no||"Vazgeç";N.hidden=no===null;
+  let done=false;const end=v=>{if(done)return;done=true;d.close();r(v)};
+  Y.onclick=()=>end(true);N.onclick=()=>end(false);d.oncancel=e=>{e.preventDefault();end(false)};d.showModal()})}
+function note(msg){return cfm(msg,"Tamam",null)}
 /* Hesap ve senkron için Firebase ayarları. Firebase konsolundan alınan bilgiler buraya yazılır. */
 const FB={apiKey:"AIzaSyBA9j03yczgpUOEFxRQSVzGdZAZU9mPaGA",authDomain:"deep-work-21704.firebaseapp.com",projectId:"deep-work-21704",appId:"1:723489242076:web:b0502a04b9ce2a92dead19"};
 const FBV="10.14.1",MAIL="@deepwork.app";
@@ -111,7 +119,7 @@ const num=n=>(Math.round(n*100)/100).toLocaleString("tr-TR");
 day=today();
 
 /* kaydetme ve bulutla eşitleme */
-function save(){D.u=Date.now();if(!store.set(LK(),JSON.stringify(D)))alert("Kayıt yapılamadı. Telefonda yer kalmamış olabilir.");push()}
+function save(){D.u=Date.now();if(!store.set(LK(),JSON.stringify(D)))note("Kayıt yapılamadı. Telefonda yer kalmamış olabilir.");push()}
 function applyTheme(){const t=THEMES[D.theme]?D.theme:"mavi";document.documentElement.setAttribute("data-theme",t);store.set("dw-theme",t);const m=$("#tc");if(m&&typeof getComputedStyle==="function")m.content=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()||"#0f1220"}
 function push(){if(!FBR||!U||U.uid==="local")return;clearTimeout(pt);pt=setTimeout(doPush,1200)}
 async function doPush(){
@@ -163,7 +171,7 @@ async function doRegister(name,pw,field){
     U={uid:cred.user.uid,name};store.set("dw-mode","");
     const old=store.get("dw2-local")||store.get("deepwork-v1");
     D=blank(field);
-    if(old&&confirm("Bu cihazdaki eski kayıtların (ders süreleri, program, bloklar) hesabına aktarılsın mı?")){
+    if(old&&await cfm("Bu cihazdaki eski kayıtların (ders süreleri, program, bloklar) hesabına aktarılsın mı?","Aktar","Aktarma")){
       try{const o=JSON.parse(old);for(const k of ["subjects","log","tasks","blocks"])if(o[k])D[k]=o[k]}catch(e){}
     }
     ready=true;applyTheme();save();startSync();
@@ -204,7 +212,7 @@ function goLocal(){
 }
 function leaveLocal(){store.set("dw-mode","");U=null;D=blank();amode="kayit";render()}
 async function logout(){
-  if(!confirm("Çıkış yapılsın mı? Kayıtların hesabında güvende kalır."))return;
+  if(!await cfm("Çıkış yapmak istediğinizden emin misiniz? Kayıtların hesabında güvende kalır.","Çıkış yap","Vazgeç"))return;
   try{clearTimeout(pt);await doPush();if(unsub){unsub();unsub=null}await FBR.Au.signOut(FBR.auth)}catch(e){}
   U=null;D=blank();aerr="";amode="giris";render();
 }
@@ -226,7 +234,7 @@ function ask(title,fields,ok,del){
 }
 $("#form").onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));const err=onOk(v);if(err){$("#de").textContent=err;return}save();$("#dlg").close();render()};
 $("#dc").onclick=()=>$("#dlg").close();
-$("#dd").onclick=()=>{if(confirm("Silinsin mi?")){onDel();save();$("#dlg").close();render()}};
+$("#dd").onclick=async()=>{if(await cfm("Silmek istediğinizden emin misiniz?","Sil","Vazgeç",true)){onDel();save();$("#dlg").close();render()}};
 
 const btn=(text,fn,cls="")=>{const id="a"+Object.keys(acts).length;acts[id]=fn;return '<button type="button" class="'+cls+'" data-a="'+id+'">'+text+"</button>"};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&acts[b.dataset.a])acts[b.dataset.a]()});
@@ -251,7 +259,7 @@ function changeField(){
   ask("Alanını seç",[{l:"Alan",n:"f",opts:Object.values(FIELDS).map(f=>f.n),v:FIELDS[D.field].n}],v=>{
     const k=Object.keys(FIELDS).find(x=>FIELDS[x].n===v.f);if(k===D.field)return;
     D.field=k;etype="TYT";
-    if(confirm("Sayaçtaki dersler de "+FIELDS[k].n+" alanına göre yenilensin mi? Önceki kayıtların silinmez."))D.subjects=[...FIELDS[k].sub];
+    cfm("Sayaçtaki dersler de "+FIELDS[k].n+" alanına göre yenilensin mi? Önceki kayıtların silinmez.","Yenile","Kalsın").then(y=>{if(y){D.subjects=[...FIELDS[k].sub];save();render()}});
   });
 }
 
@@ -326,9 +334,9 @@ V.takvim=()=>{
   const gb='<div class="cg gb" style="--n:'+n+'"><div class="tc">'+[...Array(19)].map((_,i)=>'<span style="top:'+i*PX+'px">'+pad((i+6)%24)+":00</span>").join("")+"</div>"+ds.map(calCol).join("")+"</div>";
   return "<h1>Takvim</h1>"+bar+'<div class="cal'+(W?"":" d")+'" style="--px:'+PX+'px">'+head+ad+gb+'</div><br><div class="card"><h2>Koç özeti</h2>'+esc(coach(w))+"</div>"+
   btn("Geçen haftanın programını kopyala",()=>{
-    if(w.some(k=>(D.tasks[k]||[]).length||(D.blocks[k]||[]).length))return alert("Bu haftada zaten kayıt var.");
+    if(w.some(k=>(D.tasks[k]||[]).length||(D.blocks[k]||[]).length))return note("Bu haftada zaten kayıt var.");
     let c=0;w.forEach(k=>{const p=shift(k,-7),ot=D.tasks[p]||[],ob=D.blocks[p]||[];c+=ot.length+ob.length;D.tasks[k]=ot.map(t=>({...t,d:false}));D.blocks[k]=ob.map(b=>({...b}))});
-    if(!c)return alert("Geçen haftada kayıt yok.");save();render()});
+    if(!c)return note("Geçen haftada kayıt yok.");save();render()});
 };
 
 /* denemeler: her ders için doğru / yanlış / boş. net = doğru - yanlış/4 */
@@ -396,8 +404,8 @@ function backup(){const a=document.createElement("a");a.href=URL.createObjectURL
 document.addEventListener("change",async e=>{
   if(e.target.id!=="file"||!e.target.files[0])return;
   try{const o=JSON.parse(await e.target.files[0].text());if(!Array.isArray(o.subjects)||!o.log)throw 0;
-    if(confirm("Şu anki kayıtların yerine yedek yüklensin mi?")){const f=D.field;D=norm(o);if(!D.field||!FIELDS[D.field])D.field=f;applyTheme();save();render()}}
-  catch(x){alert("Bu dosya bir Deep Work yedeği değil.")}
+    if(await cfm("Şu anki kayıtların yerine yedek yüklensin mi?","Yükle","Vazgeç")){const f=D.field;D=norm(o);if(!D.field||!FIELDS[D.field])D.field=f;applyTheme();save();render()}}
+  catch(x){note("Bu dosya bir Deep Work yedeği değil.")}
   e.target.value="";
 });
 
