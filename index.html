@@ -2,18 +2,24 @@
 <html lang="tr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deep Work</title>
-<meta name="theme-color" content="#0f1220">
+<meta name="theme-color" content="#0f1220" id="tc">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#0f1220;--card:#191d30;--ink:#eef0fa;--mut:#9aa1bd;--line:#2c3250;--acc:#8b9cff;--ok:#43d19e;--warn:#ffb454;color-scheme:dark}
+:root{--bg:#0f1220;--card:#191d30;--ink:#eef0fa;--mut:#9aa1bd;--line:#2c3250;--acc:#8b9cff;--ai:#0f1220;--blk:#2d3564;--ok:#43d19e;--warn:#ffb454;color-scheme:dark}
+[data-theme=mor]{--bg:#140f20;--card:#1f1830;--line:#382c55;--acc:#b48bff;--blk:#3a2d64;--mut:#a79cc2}
+[data-theme=pembe]{--bg:#1c0f17;--card:#2a1824;--line:#4d2b40;--acc:#ff8bb8;--blk:#5a2a45;--mut:#c49bb0}
+[data-theme=siyah]{--bg:#000;--card:#111;--line:#2a2a2a;--acc:#e8e8e8;--blk:#2c2c2c;--mut:#9a9a9a}
+[data-theme=beyaz]{--bg:#f3f4f8;--card:#fff;--ink:#1c2033;--mut:#667089;--line:#dde0ec;--acc:#4a5bd6;--ai:#fff;--blk:#dfe4ff;--warn:#b86e00;--ok:#168a63;color-scheme:light}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
 main{max-width:560px;margin:0 auto;padding:16px 16px 96px}
 h1{font-size:24px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 10px}
 button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:42px}
 input,select{background:var(--bg);width:100%;min-width:0;font-size:16px}
-button{cursor:pointer}.pri{background:var(--acc);border-color:var(--acc);color:#0f1220;font-weight:700}
+button{cursor:pointer}.pri{background:var(--acc);border-color:var(--acc);color:var(--ai);font-weight:700}
+.pickf{width:100%;margin-bottom:10px;min-height:52px;font-size:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .row{display:flex;gap:8px;align-items:center}.row>.grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .mut{color:var(--mut);font-size:13px}.big{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
@@ -21,29 +27,56 @@ button{cursor:pointer}.pri{background:var(--acc);border-color:var(--acc);color:#
 .item .grow{flex:1;min-width:0;overflow-wrap:anywhere}.done .t{text-decoration:line-through;color:var(--mut)}
 .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--acc)}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.tabs button{flex:1;padding:8px 4px}.on{border-color:var(--acc);color:var(--acc)}
-.pri.on{color:#0f1220}
+.tabs.wrap{flex-wrap:wrap}.tabs.wrap button{flex:1 1 28%}
+.pri.on{color:var(--ai)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .cols{display:flex;gap:6px;align-items:flex-end;height:140px}.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mut)}
 .cols i{width:100%;max-width:28px;background:var(--acc);border-radius:5px 5px 0 0}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;border:0;background:none;font-size:12px;padding:8px 0;color:var(--mut)}nav button.on{color:var(--acc);font-weight:700}
 .tl{position:relative;height:648px;margin-left:44px}.tl .h{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
 .tl .h span{position:absolute;right:calc(100% + 8px);top:-9px;font-size:11px;color:var(--mut)}
-.tl button{position:absolute;left:4px;right:0;min-height:0;padding:0 8px;text-align:left;overflow:hidden;white-space:nowrap;font-size:12px;background:#2d3564;border-color:var(--acc);line-height:1.2}
-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(380px,calc(100% - 32px))}
-dialog::backdrop{background:#000a}dialog label{display:block;margin-bottom:10px;font-size:13px;color:var(--mut)}
+.tl button{position:absolute;left:4px;right:0;min-height:0;padding:0 8px;text-align:left;overflow:hidden;white-space:nowrap;font-size:12px;background:var(--blk);border-color:var(--acc);line-height:1.2}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(380px,calc(100% - 32px));max-height:88vh;overflow:auto}
+dialog::backdrop{background:#000a}label.fl,dialog label{display:block;margin-bottom:10px;font-size:13px;color:var(--mut)}
+.act{position:sticky;bottom:-1px;background:var(--card);padding-top:8px}
+.sr{margin-bottom:12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}
 svg{width:100%;height:auto}svg text{fill:var(--mut);font-size:11px}
+svg .gl{stroke:var(--line)}svg .ln{fill:none;stroke:var(--acc);stroke-width:2.5}svg .pt{fill:var(--acc)}
 </style></head><body>
 <main id="app"></main>
-<nav id="nav"></nav>
+<nav id="nav" hidden></nav>
 <dialog id="dlg"><form id="form"><h2 id="dt"></h2><div id="df"></div><p id="de" style="color:var(--warn)"></p>
-<div class="row"><button type="button" id="dd">Sil</button><span class="grow"></span><button type="button" id="dc">Vazgeç</button><button class="pri">Kaydet</button></div></form></dialog>
+<div class="row act"><button type="button" id="dd">Sil</button><span class="grow"></span><button type="button" id="dc">Vazgeç</button><button class="pri">Kaydet</button></div></form></dialog>
 <script>
 "use strict";
-const KEY="deepwork-v1";
-const DEF={subjects:["TYT Matematik","Geometri","TYT Fizik","TYT Kimya","TYT Biyoloji","TYT Türkçe","AYT Matematik","AYT Fizik","AYT Kimya","AYT Biyoloji","Deneme Analizi"],log:{},run:null,tasks:{},blocks:{},exams:[]};
-let D=JSON.parse(JSON.stringify(DEF));
-try{Object.assign(D,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){alert("Kayıt yapılamadı. Telefonda yer kalmamış olabilir.")}};
+const VER="2.0";
+/* Hesap ve senkron için Firebase ayarları. Firebase konsolundan alınan bilgiler buraya yazılır. */
+const FB={apiKey:"AIzaSyBA9j03yczgpUOEFxRQSVzGdZAZU9mPaGA",authDomain:"deep-work-21704.firebaseapp.com",projectId:"deep-work-21704",appId:"1:723489242076:web:b0502a04b9ce2a92dead19"};
+const FBV="10.14.1",MAIL="@deepwork.app";
+
+const THEMES={mavi:["Mavi","#8b9cff"],mor:["Mor","#b48bff"],pembe:["Pembe","#ff8bb8"],siyah:["Siyah","#e8e8e8"],beyaz:["Beyaz","#4a5bd6"]};
+
+/* alanlar: sayaç ders listesi ve AYT bölümleri alana göre değişir; TYT herkeste aynı */
+const FIELDS={
+  SAY:{n:"Sayısal",sub:["TYT Matematik","Geometri","TYT Fizik","TYT Kimya","TYT Biyoloji","TYT Türkçe","AYT Matematik","AYT Fizik","AYT Kimya","AYT Biyoloji","Deneme Analizi"],
+    ayt:[["mat","Matematik",40],["fiz","Fizik",14],["kim","Kimya",13],["bio","Biyoloji",13]]},
+  EA:{n:"Eşit Ağırlık",sub:["TYT Matematik","Geometri","TYT Türkçe","TYT Sosyal","TYT Fen","AYT Matematik","AYT Edebiyat","AYT Tarih-1","AYT Coğrafya-1","Deneme Analizi"],
+    ayt:[["mat","Matematik",40],["edb","Edebiyat",24],["tar","Tarih-1",10],["cog","Coğrafya-1",6]]},
+  SOZ:{n:"Sözel",sub:["TYT Matematik","Geometri","TYT Türkçe","TYT Sosyal","TYT Fen","AYT Edebiyat","AYT Tarih","AYT Coğrafya","AYT Felsefe Grubu","AYT Din Kültürü","Deneme Analizi"],
+    ayt:[["edb","Edebiyat",24],["tar","Tarih-1",10],["cog","Coğrafya-1",6],["tar2","Tarih-2",11],["cog2","Coğrafya-2",11],["felg","Felsefe Grubu",12],["din","Din Kültürü",6]]}
+};
+const TYT=[["tr","Türkçe",40],["tar","Tarih",5],["cog","Coğrafya",5],["fel","Felsefe",5],["din","Din Kültürü",5],["mat","Matematik",40],["fiz","Fizik",7],["kim","Kimya",7],["bio","Biyoloji",6]];
+const exSubs=t=>t==="TYT"?TYT:FIELDS[t.slice(4)].ayt;
+const tl=t=>t==="TYT"?"TYT":"AYT ("+(t.slice(4)==="SOZ"?"SÖZ":t.slice(4))+")";
+
+const blank=f=>({v:2,field:f||null,theme:"mavi",subjects:f?[...FIELDS[f].sub]:[],log:{},run:null,tasks:{},blocks:{},exams:[],u:0});
+const norm=o=>{const d=Object.assign(blank(),o);d.exams=(d.exams||[]).filter(x=>x&&x.r&&!Array.isArray(x.r));return d};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
+let D=blank(),U=null,FBR=null,ready=false,booting=true,amode="giris",aerr="",regBusy=false,authBusy=false,unsub=null,pt=null,sync={t:0,err:""};
+let tab="sayac",day="",etype="TYT",acts={};
+const LK=()=>"dw2-"+(U?U.uid:"x");
+
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -54,6 +87,107 @@ const monday=k=>shift(k,-((new Date(k+"T12:00").getDay()+6)%7));
 const label=(k,o={weekday:"long",day:"numeric",month:"long"})=>new Date(k+"T12:00").toLocaleDateString("tr-TR",o);
 const dur=s=>{const m=Math.floor(s/60);return m>=60?Math.floor(m/60)+" sa "+(m%60)+" dk":m+" dk"};
 const clock=s=>pad(Math.floor(s/3600))+":"+pad(Math.floor(s/60)%60)+":"+pad(Math.floor(s%60));
+const num=n=>(Math.round(n*100)/100).toLocaleString("tr-TR");
+day=today();
+
+/* kaydetme ve bulutla eşitleme */
+function save(){D.u=Date.now();if(!store.set(LK(),JSON.stringify(D)))alert("Kayıt yapılamadı. Telefonda yer kalmamış olabilir.");push()}
+function applyTheme(){const t=THEMES[D.theme]?D.theme:"mavi";document.documentElement.setAttribute("data-theme",t);store.set("dw-theme",t);const m=$("#tc");if(m&&typeof getComputedStyle==="function")m.content=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()||"#0f1220"}
+function push(){if(!FBR||!U||U.uid==="local")return;clearTimeout(pt);pt=setTimeout(doPush,1200)}
+async function doPush(){
+  if(!FBR||!U||U.uid==="local")return;
+  try{await FBR.Fs.setDoc(FBR.Fs.doc(FBR.db,"users",U.uid),{d:JSON.stringify(D),u:D.u});sync.t=Date.now();sync.err=""}
+  catch(e){sync.err=(e&&e.code)||"hata"}
+}
+function startSync(){
+  if(!FBR||!U||U.uid==="local")return;if(unsub)unsub();
+  const {Fs,db}=FBR;
+  unsub=Fs.onSnapshot(Fs.doc(db,"users",U.uid),s=>{
+    if(s.metadata.hasPendingWrites)return;
+    ready=true;sync.t=Date.now();sync.err="";
+    const r=s.exists()?s.data():null;
+    if(!r){if(D.field)push();else render();return}
+    let rd;try{rd=JSON.parse(r.d)}catch(e){return}
+    if((rd.u||0)>D.u){D=norm(rd);store.set(LK(),JSON.stringify(D));applyTheme();render()}
+    else if((rd.u||0)<D.u)push();
+    else if(!D.field)render();
+  },e=>{ready=true;sync.err=(e&&e.code)||"hata";render()});
+}
+window.addEventListener("online",()=>{if(U&&U.uid!=="local"&&D.field)push()});
+
+async function fbInit(){
+  if(!FB.apiKey)return false;
+  try{
+    const base="https://www.gstatic.com/firebasejs/"+FBV+"/";
+    const load=Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-firestore.js")]);
+    const r=await Promise.race([load,new Promise(res=>setTimeout(()=>res(null),8000))]);
+    if(!r)return false;
+    const [A,Au,Fs]=r,app=A.initializeApp(FB);
+    FBR={Au,Fs,auth:Au.getAuth(app),db:Fs.getFirestore(app)};
+    return true;
+  }catch(e){return false}
+}
+
+/* hesap */
+const authErr=e=>{const c=(e&&e.code)||"";
+  if(c==="auth/email-already-in-use")return "Bu kullanıcı adı alınmış. Başka bir ad dene.";
+  if(["auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/invalid-login-credentials"].includes(c))return "Kullanıcı adı ya da şifre yanlış.";
+  if(c==="auth/weak-password")return "Şifre en az 6 karakter olmalı.";
+  if(c==="auth/network-request-failed")return "İnternet yok. Giriş ve kayıt için internet gerekir.";
+  if(c==="auth/too-many-requests")return "Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.";
+  return "Bir sorun oldu ("+(c||"bilinmeyen")+").";};
+async function doRegister(name,pw,field){
+  regBusy=true;let err="";
+  try{
+    const cred=await FBR.Au.createUserWithEmailAndPassword(FBR.auth,name+MAIL,pw);
+    U={uid:cred.user.uid,name};store.set("dw-mode","");
+    const old=store.get("dw2-local")||store.get("deepwork-v1");
+    D=blank(field);
+    if(old&&confirm("Bu cihazdaki eski kayıtların (ders süreleri, program, bloklar) hesabına aktarılsın mı?")){
+      try{const o=JSON.parse(old);for(const k of ["subjects","log","tasks","blocks"])if(o[k])D[k]=o[k]}catch(e){}
+    }
+    ready=true;applyTheme();save();startSync();
+  }catch(e){err=authErr(e)}
+  regBusy=false;if(!err)render();return err;
+}
+async function doLogin(name,pw){try{await FBR.Au.signInWithEmailAndPassword(FBR.auth,name+MAIL,pw);return ""}catch(e){return authErr(e)}}
+async function submitAuth(){
+  if(authBusy)return;
+  const name=$("#au").value.trim().toLowerCase(),pw=$("#ap").value,reg=amode==="kayit";let err="";
+  if(!FBR)err="Hesap sistemi şu an kullanılamıyor.";
+  else if(!/^[a-z0-9._]{3,20}$/.test(name))err="Kullanıcı adı 3-20 karakter olmalı. Harf (a-z), rakam, nokta ve alt çizgi kullanabilirsin.";
+  else if(pw.length<6)err="Şifre en az 6 karakter olmalı.";
+  if(!err){authBusy=true;$("#aerr").textContent="Bekleniyor…";err=reg?await doRegister(name,pw,$("#af").value):await doLogin(name,pw);authBusy=false}
+  if(err){aerr=err;const e=$("#aerr");if(e)e.textContent=err}
+}
+function onUser(user){
+  if(regBusy)return;
+  if(user){
+    U={uid:user.uid,name:(user.email||"").split("@")[0]};store.set("dw-mode","");
+    const s=store.get(LK());try{D=s?norm(JSON.parse(s)):blank()}catch(e){D=blank()}
+    ready=!!D.field;applyTheme();startSync();setTimeout(()=>{ready=true;render()},6000);
+  }else{
+    if(U&&U.uid!=="local"){U=null;D=blank();if(unsub){unsub();unsub=null}}
+    if(!U&&store.get("dw-mode")==="local")return goLocal();
+  }
+  render();
+}
+function goLocal(){
+  U={uid:"local",name:"Bu cihaz"};store.set("dw-mode","local");
+  const s=store.get("dw2-local"),old=store.get("deepwork-v1");
+  try{
+    if(s)D=norm(JSON.parse(s));
+    else if(old){const o=JSON.parse(old);D=blank();for(const k of ["subjects","log","tasks","blocks"])if(o[k])D[k]=o[k]}
+    else D=blank();
+  }catch(e){D=blank()}
+  ready=true;applyTheme();render();
+}
+function leaveLocal(){store.set("dw-mode","");U=null;D=blank();amode="kayit";render()}
+async function logout(){
+  if(!confirm("Çıkış yapılsın mı? Kayıtların hesabında güvende kalır."))return;
+  try{clearTimeout(pt);await doPush();if(unsub){unsub();unsub=null}await FBR.Au.signOut(FBR.auth)}catch(e){}
+  U=null;D=blank();aerr="";amode="giris";render();
+}
 
 /* kronometre: başlangıç anı saklanır, uygulama kapansa da süre doğru kalır */
 function split(from,to){const out={};while(from<to){const n=new Date(from);n.setHours(24,0,0,0);const end=Math.min(to,+n);out[key(new Date(from))]=(end-from)/1000;from=end}return out}
@@ -67,17 +201,39 @@ function toggle(s){const same=D.run&&D.run.s===s;stop();if(!same)D.run={s,t:Date
 let onOk,onDel;
 function ask(title,fields,ok,del){
   $("#dt").textContent=title;$("#de").textContent="";
-  $("#df").innerHTML=fields.map(f=>"<label>"+f.l+(f.opts?'<select name="'+f.n+'">'+f.opts.map(o=>"<option"+(o===f.v?" selected":"")+">"+esc(o)+"</option>").join("")+"</select>":'<input name="'+f.n+'" type="'+(f.type||"text")+'" value="'+esc(f.v??"")+'"'+(f.type==="number"?' min="0" inputmode="numeric"':"")+(f.req?" required":"")+">")+"</label>").join("");
+  $("#df").innerHTML=fields.map(f=>f.html||"<label>"+f.l+(f.opts?'<select name="'+f.n+'">'+f.opts.map(o=>"<option"+(o===f.v?" selected":"")+">"+esc(o)+"</option>").join("")+"</select>":'<input name="'+f.n+'" type="'+(f.type||"text")+'" value="'+esc(f.v??"")+'"'+(f.type==="number"?' min="0" inputmode="numeric"':"")+(f.req?" required":"")+">")+"</label>").join("");
   onOk=ok;onDel=del;$("#dd").hidden=!del;$("#dlg").showModal();
 }
 $("#form").onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));const err=onOk(v);if(err){$("#de").textContent=err;return}save();$("#dlg").close();render()};
 $("#dc").onclick=()=>$("#dlg").close();
 $("#dd").onclick=()=>{if(confirm("Silinsin mi?")){onDel();save();$("#dlg").close();render()}};
 
-let tab="sayac",day=today(),etype="TYT",acts={};
 const btn=(text,fn,cls="")=>{const id="a"+Object.keys(acts).length;acts[id]=fn;return '<button type="button" class="'+cls+'" data-a="'+id+'">'+text+"</button>"};
-document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)acts[b.dataset.a]()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&acts[b.dataset.a])acts[b.dataset.a]()});
 const dayNav=()=>'<div class="row">'+btn("‹",()=>{day=shift(day,-1);render()})+'<div class="grow" style="text-align:center"><b>'+label(day)+"</b></div>"+btn("›",()=>{day=shift(day,1);render()})+"</div><br>";
+
+/* giriş / kayıt ve ilk kurulum ekranları */
+function Vauth(){
+  const reg=amode==="kayit";
+  return '<h1>Deep Work</h1><div class="tabs">'+btn("Giriş yap",()=>{amode="giris";aerr="";render()},reg?"":"on")+btn("Kayıt ol",()=>{amode="kayit";aerr="";render()},reg?"on":"")+'</div><div class="card">'+
+  '<label class="fl">Kullanıcı adı<input id="au" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username"></label>'+
+  '<label class="fl">Şifre<input id="ap" type="password" autocomplete="'+(reg?"new-password":"current-password")+'"></label>'+
+  (reg?'<label class="fl">Hangi alandasın?<select id="af">'+Object.entries(FIELDS).map(([k,f])=>'<option value="'+k+'">'+f.n+"</option>").join("")+'</select></label><p class="mut">Kullanıcı adı 3-20 karakter olmalı; harf (a-z), rakam, nokta ve alt çizgi kullanabilirsin. Şifre en az 6 karakter. Şifreni unutursan geri getirilemez, bir yere not al.</p>':"")+
+  '<p id="aerr" style="color:var(--warn)">'+esc(aerr)+"</p>"+btn(reg?"Hesap oluştur":"Giriş yap",submitAuth,"pri pickf")+"</div>"+
+  (FBR?"":'<div class="card"><p class="mut">'+(FB.apiKey?"Hesap sistemine bağlanılamadı. İnternetini kontrol edip uygulamayı yeniden aç.":"Hesap sistemi henüz kurulmadı.")+"</p>"+btn("Hesapsız devam et (yalnızca bu cihaz)",goLocal)+"</div>");
+}
+function setup(){return '<h1>Deep Work</h1><div class="card"><h2>Hangi alandasın?</h2><p class="mut">Dersler ve deneme ekranı alanına göre hazırlanır. Sonradan Ayarlar ekranından değiştirebilirsin.</p></div>'+Object.entries(FIELDS).map(([k,f])=>btn(f.n,()=>pick(k),"pri pickf")).join("")}
+function pick(k){
+  const same=JSON.stringify(D.subjects)===JSON.stringify(FIELDS.SAY.sub);
+  D.field=k;etype="TYT";if(!D.subjects.length||same)D.subjects=[...FIELDS[k].sub];save();render();
+}
+function changeField(){
+  ask("Alanını seç",[{l:"Alan",n:"f",opts:Object.values(FIELDS).map(f=>f.n),v:FIELDS[D.field].n}],v=>{
+    const k=Object.keys(FIELDS).find(x=>FIELDS[x].n===v.f);if(k===D.field)return;
+    D.field=k;etype="TYT";
+    if(confirm("Sayaçtaki dersler de "+FIELDS[k].n+" alanına göre yenilensin mi? Önceki kayıtların silinmez."))D.subjects=[...FIELDS[k].sub];
+  });
+}
 
 const V={};
 V.sayac=()=>{
@@ -132,28 +288,45 @@ V.plan=()=>"<h1>Zaman bloklama</h1>"+dayNav()+btn("+ Blok ekle",()=>blockForm(),
   [...Array(19)].map((_,i)=>'<div class="h" style="top:'+i*36+'px"><span>'+pad((i+6)%24)+":00</span></div>").join("")+
   (D.blocks[day]||[]).map(b=>{const id="a"+Object.keys(acts).length;acts[id]=()=>blockForm(b);return '<button type="button" data-a="'+id+'" style="top:'+(b.s-360)*.6+"px;height:"+Math.max((b.e-b.s)*.6-2,12)+'px">'+hm(b.s)+"–"+hm(b.e)+" "+esc(b.n)+"</button>"}).join("")+"</div></div>";
 
-/* denemeler: net = doğru - yanlış/4 */
-const EX={TYT:[["Türkçe",40],["Sosyal",20],["Matematik",40],["Fen",20]],AYT:[["Matematik",40],["Fen",40]]};
-const num=n=>(Math.round(n*100)/100).toLocaleString("tr-TR");
-const net=(x,i)=>x.r[i][0]-x.r[i][1]/4;
-const total=x=>x.r.reduce((a,_,i)=>a+net(x,i),0);
+/* denemeler: her ders için doğru / yanlış / boş. net = doğru - yanlış/4 */
+const exNet=(x,id)=>{const v=x.r[id];return v?v[0]-v[1]/4:0};
+const total=x=>exSubs(x.t).reduce((a,[id])=>a+exNet(x,id),0);
 function examForm(x){
-  const t=x?x.t:etype;
-  ask(t+" denemesi",[{l:"Tarih",n:"date",type:"date",v:x?x.date:today(),req:1},{l:"Yayın / ad",n:"n",v:x?x.n:""},...EX[t].flatMap(([s,c],i)=>[{l:s+" doğru ("+c+" soru)",n:"d"+i,type:"number",v:x?x.r[i][0]:""},{l:s+" yanlış",n:"y"+i,type:"number",v:x?x.r[i][1]:""}])],f=>{
-    const r=EX[t].map((_,i)=>[+f["d"+i]||0,+f["y"+i]||0]);
-    const bad=EX[t].findIndex(([,c],i)=>r[i][0]+r[i][1]>c);if(bad>=0)return EX[t][bad][0]+": doğru ve yanlış toplamı soru sayısını geçiyor.";
-    const o={t,date:f.date,n:f.n.trim(),r};if(x)Object.assign(x,o);else D.exams.push(o);D.exams.sort((a,b)=>a.date.localeCompare(b.date))},
-  x&&(()=>D.exams.splice(D.exams.indexOf(x),1)));
+  const t=x?x.t:etype,S=exSubs(t);
+  const inp=(p,id,ph,v)=>'<input name="'+p+"_"+id+'" type="number" min="0" inputmode="numeric" placeholder="'+ph+'" value="'+(v===undefined?"":v)+'">';
+  const rows=S.map(([id,n,c])=>{const v=x&&x.r[id];return '<div class="sr"><b>'+n+' <span class="mut">('+c+' soru)</span></b><div class="g3">'+inp("d",id,"Doğru",v&&v[0])+inp("y",id,"Yanlış",v&&v[1])+inp("b",id,"Boş",v&&v[2])+"</div></div>"}).join("");
+  ask(tl(t)+" denemesi",[{l:"Tarih",n:"date",type:"date",v:x?x.date:today(),req:1},{l:"Yayın / ad",n:"n",v:x?x.n:""},{html:'<p class="mut">Her ders için doğru, yanlış ve boş sayısını yaz. Birini boş bırakırsan kendisi hesaplanır.</p>'+rows}],f=>{
+    const r={};
+    for(const [id,n,c] of S){
+      const g=k=>{const s=String(f[k+"_"+id]||"").trim();return s===""?null:Math.floor(+s)};
+      let d=g("d"),y=g("y"),b=g("b");
+      if([d,y,b].some(v=>v!==null&&!(v>=0)))return n+": sayılar 0 ya da daha büyük olmalı.";
+      if(d!==null&&y!==null&&b!==null){if(d+y+b!==c)return n+": doğru + yanlış + boş toplamı "+c+" olmalı."}
+      else if(d!==null&&b!==null)y=c-d-b;
+      else if(y!==null&&b!==null)d=c-y-b;
+      else if(b!==null)return n+": boşun yanında doğru ya da yanlış sayısını da yaz.";
+      else{d=d||0;y=y||0;b=c-d-y}
+      if(d<0||y<0||b<0||d+y+b!==c)return n+": doğru + yanlış toplamı "+c+" soruyu geçemez.";
+      r[id]=[d,y,b];
+    }
+    const o={t,date:f.date,n:f.n.trim(),r};if(x)Object.assign(x,o);else D.exams.push(o);D.exams.sort((a,b)=>a.date.localeCompare(b.date));
+  },x&&(()=>D.exams.splice(D.exams.indexOf(x),1)));
 }
-function chart(a){
+function chart(a,t){
   if(!a.length)return '<p class="mut">İlk denemeni eklediğinde net grafiği burada çıkacak.</p>';
-  const max=EX[etype].reduce((s,[,c])=>s+c,0),X=i=>a.length===1?170:34+i*(292/(a.length-1)),Y=v=>130-Math.max(v,0)/max*115;
-  return '<svg viewBox="0 0 340 145" role="img" aria-label="Net grafiği">'+[0,max/2,max].map(v=>'<line x1="28" x2="334" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#2c3250"/><text x="0" y="'+(Y(v)+4)+'">'+v+"</text>").join("")+'<polyline fill="none" stroke="#8b9cff" stroke-width="2.5" points="'+a.map((x,i)=>X(i)+","+Y(total(x))).join(" ")+'"/>'+a.map((x,i)=>'<circle cx="'+X(i)+'" cy="'+Y(total(x))+'" r="4" fill="#8b9cff"/>').join("")+"</svg>";
+  const max=exSubs(t).reduce((s,[,,c])=>s+c,0),X=i=>a.length===1?170:34+i*(292/(a.length-1)),Y=v=>130-Math.max(v,0)/max*115;
+  return '<svg viewBox="0 0 340 145" role="img" aria-label="Net grafiği">'+[0,max/2,max].map(v=>'<line class="gl" x1="28" x2="334" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="0" y="'+(Y(v)+4)+'">'+v+"</text>").join("")+'<polyline class="ln" points="'+a.map((x,i)=>X(i)+","+Y(total(x))).join(" ")+'"/>'+a.map((x,i)=>'<circle class="pt" cx="'+X(i)+'" cy="'+Y(total(x))+'" r="4"/>').join("")+"</svg>";
+}
+function analysis(a,t){
+  const last=a.slice(-5);if(!last.length)return "";
+  const rows=exSubs(t).map(([id,n,c])=>({n,c,avg:last.reduce((s,x)=>s+exNet(x,id),0)/last.length})).sort((p,q)=>p.avg/p.c-q.avg/q.c);
+  return '<div class="card"><h2>Ders analizi</h2><p class="mut">Son '+last.length+" denemenin ortalaması, zayıftan güçlüye.</p>"+rows.map(r=>'<div class="item"><div class="grow"><div class="row"><span class="grow">'+r.n+'</span><span class="mut">'+num(r.avg)+" / "+r.c+' net</span></div><div class="bar"><i style="width:'+Math.max(r.avg,0)/r.c*100+'%"></i></div></div></div>').join("")+"</div>";
 }
 V.deneme=()=>{
+  const ts=["TYT","AYT-"+D.field];if(!ts.includes(etype))etype="TYT";
   const a=D.exams.filter(x=>x.t===etype);
-  return '<h1>Denemeler</h1><div class="tabs">'+["TYT","AYT"].map(t=>btn(t+(t==="AYT"?" (SAY)":""),()=>{etype=t;render()},etype===t?"on":"")).join("")+'</div><div class="card"><h2>Toplam net</h2>'+chart(a.slice(-12))+"</div>"+btn("+ Deneme ekle",()=>examForm(),"pri")+"<br><br>"+
-  a.slice().reverse().map(x=>'<div class="card"><div class="row"><div class="grow"><b>'+num(total(x))+" net</b><div class='mut'>"+label(x.date,{day:"numeric",month:"long"})+(x.n?" · "+esc(x.n):"")+"</div></div>"+btn("⋯",()=>examForm(x))+"</div>"+EX[x.t].map(([s,c],i)=>'<div class="item"><div class="grow">'+s+'<div class="mut">'+x.r[i][0]+" doğru · "+x.r[i][1]+" yanlış · "+(c-x.r[i][0]-x.r[i][1])+" boş</div></div><b>"+num(net(x,i))+"</b></div>").join("")+"</div>").join("");
+  return '<h1>Denemeler</h1><div class="tabs">'+ts.map(t=>btn(tl(t),()=>{etype=t;render()},etype===t?"on":"")).join("")+'</div><div class="card"><h2>Toplam net</h2>'+chart(a.slice(-12),etype)+"</div>"+btn("+ Deneme ekle",()=>examForm(),"pri")+"<br><br>"+analysis(a,etype)+
+  a.slice().reverse().map(x=>'<div class="card"><div class="row"><div class="grow"><b>'+num(total(x))+" net</b><div class='mut'>"+label(x.date,{day:"numeric",month:"long"})+(x.n?" · "+esc(x.n):"")+"</div></div>"+btn("⋯",()=>examForm(x))+"</div>"+exSubs(x.t).map(([id,n])=>{const v=x.r[id]||[0,0,0];return '<div class="item"><div class="grow">'+n+'<div class="mut">'+v[0]+" doğru · "+v[1]+" yanlış · "+v[2]+" boş</div></div><b>"+num(exNet(x,id))+"</b></div>"}).join("")+"</div>").join("");
 };
 
 V.grafik=()=>{
@@ -161,29 +334,73 @@ V.grafik=()=>{
   const subs=[...new Set(w.flatMap(daySubs))].map(s=>[s,w.reduce((a,k)=>a+secs(k,s),0)]).filter(x=>x[1]>=1).sort((a,b)=>b[1]-a[1]);
   const bars=(list,m)=>list.length?list.map(([s,v])=>'<div class="item"><div class="grow"><div class="row"><span class="grow">'+esc(s)+'</span><span class="mut">'+dur(v)+'</span></div><div class="bar"><i style="width:'+v/m*100+'%"></i></div></div></div>').join(""):'<p class="mut">Kayıt yok. Sayaç ekranından bir kronometre başlat.</p>';
   const ds=daySubs(day).map(s=>[s,secs(day,s)]).filter(x=>x[1]>=1).sort((a,b)=>b[1]-a[1]);
-  return "<h1>Grafikler</h1>"+dayNav()+'<div class="card"><h2>Seçili gün: '+dur(dayTotal(day))+"</h2>"+bars(ds,ds[0]?ds[0][1]:1)+'</div><div class="card"><h2>Hafta: '+dur(vals.reduce((a,b)=>a+b,0))+'</h2><div class="cols">'+w.map((k,i)=>"<div><span>"+(vals[i]/3600).toFixed(1)+'</span><i style="height:'+vals[i]/max*75+'%"></i><span>'+label(k,{weekday:"short"})+"</span></div>").join("")+'</div><p class="mut">Sayılar saat cinsinden.</p></div><div class="card"><h2>Haftanın ders dağılımı</h2>'+bars(subs,subs[0]?subs[0][1]:1)+'</div><div class="card"><h2>Yedek</h2><p class="mut">Kayıtların yalnızca bu telefonda durur. Arada bir yedek al.</p><div class="row">'+btn("Yedek al",backup)+btn("Yedekten yükle",()=>$("#file").click())+'</div><input type="file" id="file" accept=".json,application/json" hidden></div>';
+  return "<h1>Grafikler</h1>"+dayNav()+'<div class="card"><h2>Seçili gün: '+dur(dayTotal(day))+"</h2>"+bars(ds,ds[0]?ds[0][1]:1)+'</div><div class="card"><h2>Hafta: '+dur(vals.reduce((a,b)=>a+b,0))+'</h2><div class="cols">'+w.map((k,i)=>"<div><span>"+(vals[i]/3600).toFixed(1)+'</span><i style="height:'+vals[i]/max*75+'%"></i><span>'+label(k,{weekday:"short"})+"</span></div>").join("")+'</div><p class="mut">Sayılar saat cinsinden.</p></div><div class="card"><h2>Haftanın ders dağılımı</h2>'+bars(subs,subs[0]?subs[0][1]:1)+"</div>";
+};
+
+/* ayarlar: tema, alan, hesap, yedek */
+const syncText=()=>sync.err?"Eşitleme sorunu ("+sync.err+"). Tekrar denenecek.":sync.t?"Eşitleme açık. Son kontrol: "+pad(new Date(sync.t).getHours())+":"+pad(new Date(sync.t).getMinutes()):"Eşitleniyor…";
+V.ayar=()=>{
+  const cloud=U&&U.uid!=="local";
+  return "<h1>Ayarlar</h1>"+
+  '<div class="card"><h2>Tema</h2><div class="tabs wrap">'+Object.entries(THEMES).map(([k,[n,c]])=>btn('<span class="dot" style="background:'+c+'"></span>'+n,()=>{D.theme=k;applyTheme();save();render()},D.theme===k?"on":"")).join("")+"</div></div>"+
+  '<div class="card"><h2>Alan</h2><p class="mut">Şu an: <b>'+FIELDS[D.field].n+"</b>. Deneme ekranı bu alana göre hazırlanır.</p>"+btn("Alanı değiştir",changeField)+"</div>"+
+  '<div class="card"><h2>Hesap</h2>'+(cloud?"<p>Kullanıcı adı: <b>"+esc(U.name)+'</b></p><p class="mut">'+syncText()+"</p>"+btn("Çıkış yap",logout):'<p class="mut">Hesapsız kullanıyorsun. Kayıtların yalnızca bu cihazda duruyor.</p>'+btn("Hesap aç / giriş yap",leaveLocal,"pri"))+"</div>"+
+  '<div class="card"><h2>Yedek</h2><p class="mut">İstersen kayıtlarının bir kopyasını dosya olarak indir.</p><div class="row">'+btn("Yedek al",backup)+btn("Yedekten yükle",()=>$("#file").click())+'</div><input type="file" id="file" accept=".json,application/json" hidden></div>'+
+  '<p class="mut" style="text-align:center">Deep Work sürüm '+VER+"</p>";
 };
 function backup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:"application/json"}));a.download="deepwork-yedek-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 document.addEventListener("change",async e=>{
   if(e.target.id!=="file"||!e.target.files[0])return;
-  try{const o=JSON.parse(await e.target.files[0].text());if(!Array.isArray(o.subjects)||!o.log||!Array.isArray(o.exams))throw 0;
-    if(confirm("Şu anki kayıtların yerine yedek yüklensin mi?")){D=Object.assign(JSON.parse(JSON.stringify(DEF)),o);save();render()}}
+  try{const o=JSON.parse(await e.target.files[0].text());if(!Array.isArray(o.subjects)||!o.log)throw 0;
+    if(confirm("Şu anki kayıtların yerine yedek yüklensin mi?")){const f=D.field;D=norm(o);if(!D.field||!FIELDS[D.field])D.field=f;applyTheme();save();render()}}
   catch(x){alert("Bu dosya bir Deep Work yedeği değil.")}
   e.target.value="";
 });
 
-const TABS=[["sayac","Sayaç"],["program","Program"],["plan","Bloklar"],["deneme","Deneme"],["grafik","Grafik"]];
+const TABS=[["sayac","Sayaç"],["program","Program"],["plan","Bloklar"],["deneme","Deneme"],["grafik","Grafik"],["ayar","Ayarlar"]];
 function render(){
-  acts={};$("#app").innerHTML=V[tab]();
-  $("#nav").innerHTML=TABS.map(([k,t])=>btn(t,()=>{tab=k;day=today();render();scrollTo(0,0)},tab===k?"on":"")).join("");
+  acts={};const nav=$("#nav"),app=$("#app");
+  if(booting){app.innerHTML='<p class="mut" style="text-align:center;margin-top:30vh">Yükleniyor…</p>';nav.hidden=true;return}
+  if(!U){app.innerHTML=Vauth();nav.hidden=true;return}
+  if(!D.field){
+    nav.hidden=true;
+    if(U.uid!=="local"){app.innerHTML='<h1>Deep Work</h1><div class="card"><p class="mut">'+(ready?"Hesabın yüklenemedi. İnternetini kontrol edip uygulamayı yeniden aç.":"Hesabın yükleniyor…")+"</p></div>";return}
+    app.innerHTML=setup();return;
+  }
+  nav.hidden=false;app.innerHTML=V[tab]();
+  nav.innerHTML=TABS.map(([k,t])=>btn(t,()=>{tab=k;day=today();render();scrollTo(0,0)},tab===k?"on":"")).join("");
 }
 setInterval(()=>{
-  if(tab!=="sayac"||!D.run)return;const t=today();
+  if(!U||!D.field||tab!=="sayac"||!D.run||!$("#big"))return;const t=today();
   $("#big").textContent=clock((Date.now()-D.run.t)/1000);$("#tot").textContent=dur(dayTotal(t));
   document.querySelectorAll("[data-s]").forEach(e=>e.textContent=clock(secs(t,e.dataset.s)));
 },500);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#dlg").open)render()});
-render();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkUpdate();if(U&&D.field&&!$("#dlg").open)render()}});
+
+/* yeni sürüm varsa uygulama kendini yeniler: silip yeniden yüklemeye gerek kalmaz */
+async function checkUpdate(){
+  try{
+    if(!navigator.onLine)return;
+    const r=await fetch("index.html",{cache:"no-store"});if(!r.ok)return;
+    const m=/const VER="([^"]+)"/.exec(await r.text());
+    if(m&&m[1]!==VER&&!$("#dlg").open){
+      const last=+store.get("dw-reload")||0;
+      if(Date.now()-last>60000){store.set("dw-reload",String(Date.now()));location.reload()}
+    }
+  }catch(e){}
+}
+
+async function boot(){
+  document.documentElement.setAttribute("data-theme",store.get("dw-theme")||"mavi");
+  render();
+  checkUpdate();
+  const ok=await fbInit();
+  if(ok){
+    FBR.Au.onAuthStateChanged(FBR.auth,user=>{booting=false;onUser(user)});
+    setTimeout(()=>{if(booting){booting=false;onUser(null)}},8000);
+  }else{booting=false;onUser(null)}
+}
+boot();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 </script></body></html>
