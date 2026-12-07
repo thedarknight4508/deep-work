@@ -73,7 +73,7 @@ svg .gl{stroke:var(--line)}svg .ln{fill:none;stroke:var(--acc);stroke-width:2.5}
 <dialog id="cfm"><p id="cm"></p><div class="row"><button type="button" id="cn">Vazgeç</button><button type="button" id="cy" class="pri">Tamam</button></div></dialog>
 <script>
 "use strict";
-const VER="2.3";
+const VER="2.4";
 function cfm(msg,yes,no,danger){return new Promise(r=>{const d=document.getElementById("cfm"),Y=document.getElementById("cy"),N=document.getElementById("cn");
   document.getElementById("cm").textContent=msg;Y.textContent=yes||"Tamam";Y.className=danger?"bad":"pri";N.textContent=no||"Vazgeç";N.hidden=no===null;
   let done=false;const end=v=>{if(done)return;done=true;d.close();r(v)};
@@ -222,8 +222,40 @@ function split(from,to){const out={};while(from<to){const n=new Date(from);n.set
 function secs(day,sub){let t=(D.log[day]||{})[sub]||0;if(D.run&&D.run.s===sub)t+=split(D.run.t,Date.now())[day]||0;return t}
 const daySubs=day=>[...new Set([...D.subjects,...Object.keys(D.log[day]||{}),D.run?D.run.s:null])].filter(Boolean);
 const dayTotal=day=>daySubs(day).reduce((a,s)=>a+secs(day,s),0);
-function stop(){if(!D.run)return;const parts=split(D.run.t,Date.now());for(const k in parts){D.log[k]=D.log[k]||{};D.log[k][D.run.s]=(D.log[k][D.run.s]||0)+parts[k]}D.run=null}
-function toggle(s){const same=D.run&&D.run.s===s;stop();if(!same)D.run={s,t:Date.now()};save();render()}
+function stop(at){if(!D.run)return;const parts=split(D.run.t,at||Date.now());for(const k in parts){D.log[k]=D.log[k]||{};D.log[k][D.run.s]=(D.log[k][D.run.s]||0)+parts[k]}D.run=null}
+function toggle(s){const same=D.run&&D.run.s===s;stop();if(!same)D.run={s,t:Date.now()};save();if(!D.run)nClose();render()}
+
+/* bildirim: süre çalışırken bildirim panelinden Duraklat / Devam. Komutları sw.js IndexedDB'ye yazar, burada uygulanır */
+const nOn=()=>store.get("dw-notif")==="1"&&"Notification" in window&&Notification.permission==="granted"&&"serviceWorker" in navigator;
+let nKey="",nBusy=false;
+function nClose(){nKey="";if(!("serviceWorker" in navigator))return;navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:"dw-timer"})).then(l=>l.forEach(n=>n.close())).catch(()=>{})}
+function nShow(){
+  if(!nOn()||!D.run)return;const k=D.run.s+"|"+D.run.t;if(k===nKey)return;nKey=k;
+  const d=new Date(D.run.t);
+  navigator.serviceWorker.ready.then(r=>r.showNotification(D.run?D.run.s:"Deep Work",{tag:"dw-timer",renotify:false,silent:true,requireInteraction:true,icon:"icon-192.png",badge:"icon-192.png",data:{s:D.run?D.run.s:""},timestamp:d.getTime(),body:"Çalışıyor · "+pad(d.getHours())+":"+pad(d.getMinutes())+"'den beri",actions:[{action:"pause",title:"⏸ Duraklat"}]})).catch(()=>{});
+}
+function nCmds(){return new Promise(res=>{try{const q=indexedDB.open("dw-n",1);q.onupgradeneeded=()=>q.result.createObjectStore("c",{autoIncrement:true});q.onerror=()=>res([]);
+  q.onsuccess=()=>{const db=q.result,t=db.transaction("c","readwrite"),o=t.objectStore("c"),g=o.getAll();o.clear();t.oncomplete=()=>{db.close();res(g.result||[])};t.onerror=()=>res([])}}catch(e){res([])}})}
+async function nSync(){
+  if(nBusy||!U||!D.field||!(U.uid==="local"||ready))return;nBusy=true;
+  try{
+    const c=(await nCmds()).sort((a,b)=>a.at-b.at);let ch=false;
+    for(const x of c){
+      if(x.a==="pause"&&D.run&&x.at>D.run.t){stop(x.at);ch=true}
+      else if(x.a==="resume"&&!D.run&&D.subjects.includes(x.s)){D.run={s:x.s,t:x.at};ch=true}
+    }
+    if(ch){save();nKey=D.run?D.run.s+"|"+D.run.t:"";render()}
+  }finally{nBusy=false}
+  nShow();
+}
+async function toggleNotif(){
+  if(store.get("dw-notif")==="1"){store.set("dw-notif","0");nClose();render();return}
+  if(!("Notification" in window)||!("serviceWorker" in navigator))return note("Bu tarayıcı bildirimleri desteklemiyor.");
+  let p=Notification.permission;if(p==="default")p=await Notification.requestPermission();
+  if(p!=="granted")return note("Bildirim izni verilmedi. Telefonun ayarlarından Deep Work için bildirimlere izin verebilirsin.");
+  store.set("dw-notif","1");nKey="";render();
+}
+navigator.serviceWorker&&navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.dw==="cmd")nSync()});
 
 /* ortak form penceresi */
 let onOk,onDel;
@@ -395,6 +427,7 @@ V.ayar=()=>{
   return "<h1>Ayarlar</h1>"+
   '<div class="card"><h2>Tema</h2><div class="tabs wrap">'+Object.entries(THEMES).map(([k,[n,c]])=>btn('<span class="dot" style="background:'+c+'"></span>'+n,()=>{D.theme=k;applyTheme();save();render()},D.theme===k?"on":"")).join("")+"</div></div>"+
   '<div class="card"><h2>Takvim görünümü</h2><p class="mut">Tablette bütün hafta, telefonda tek gün görünsün istiyorsan Otomatik bırak. Bu seçim sadece bu cihaz için geçerli.</p><div class="tabs wrap">'+VIEWS.map(([k,n])=>btn(n,()=>{store.set("dw-view",k);render()},viewMode()===k?"on":"")).join("")+"</div></div>"+
+  '<div class="card"><h2>Bildirim</h2><p class="mut">Süre çalışırken bildirim panelinde Duraklat / Devam düğmesi çıkar, uygulamayı açmadan süreyi durdurup başlatabilirsin. Durum: <b>'+(nOn()?"Açık":"Kapalı")+"</b></p>"+btn(nOn()?"Bildirimi kapat":"Bildirimi aç",toggleNotif)+"</div>"+
   '<div class="card"><h2>Alan</h2><p class="mut">Şu an: <b>'+FIELDS[D.field].n+"</b>. Deneme ekranı bu alana göre hazırlanır.</p>"+btn("Alanı değiştir",changeField)+"</div>"+
   '<div class="card"><h2>Hesap</h2>'+(cloud?"<p>Kullanıcı adı: <b>"+esc(U.name)+'</b></p><p class="mut">'+syncText()+"</p>"+btn("Çıkış yap",logout):'<p class="mut">Hesapsız kullanıyorsun. Kayıtların yalnızca bu cihazda duruyor.</p>'+btn("Hesap aç / giriş yap",leaveLocal,"pri"))+"</div>"+
   '<div class="card"><h2>Yedek</h2><p class="mut">İstersen kayıtlarının bir kopyasını dosya olarak indir.</p><div class="row">'+btn("Yedek al",backup)+btn("Yedekten yükle",()=>$("#file").click())+'</div><input type="file" id="file" accept=".json,application/json" hidden></div>'+
@@ -419,7 +452,7 @@ function render(){
     if(U.uid!=="local"){app.innerHTML='<h1>Deep Work</h1><div class="card"><p class="mut">'+(ready?"Hesabın yüklenemedi. İnternetini kontrol edip uygulamayı yeniden aç.":"Hesabın yükleniyor…")+"</p></div>";return}
     app.innerHTML=setup();return;
   }
-  nav.hidden=false;if(tab==="takvim"&&wide())app.className="w";app.innerHTML=V[tab]();
+  nSync();nav.hidden=false;if(tab==="takvim"&&wide())app.className="w";app.innerHTML=V[tab]();
   nav.innerHTML=TABS.map(([k,t])=>btn(t,()=>{tab=k;day=today();needScroll=k==="takvim";scrollTo(0,0);render()},tab===k?"on":"")).join("");
   if(tab==="takvim"&&needScroll){needScroll=0;requestAnimationFrame(()=>{const g=$(".gb");if(!g)return;const n=new Date(),nm=n.getHours()*60+n.getMinutes(),tg=(wide()||day===today())?Math.max(T0,nm-90):480;scrollTo(0,Math.max(0,g.getBoundingClientRect().top+scrollY+(tg-T0)*PX/60-150))})}
 }
