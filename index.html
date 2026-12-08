@@ -63,6 +63,9 @@ dialog::backdrop{background:#000a}label.fl,dialog label{display:block;margin-bot
 .sr{margin-bottom:12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}
 svg{width:100%;height:auto}svg text{fill:var(--mut);font-size:11px}
 svg .gl{stroke:var(--line)}svg .ln{fill:none;stroke:var(--acc);stroke-width:2.5}svg .pt{fill:var(--acc)}
+.bar2{display:flex;height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}.bar2 i{display:block;height:100%}
+.ana{margin-top:10px}details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;padding:8px 0}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:10px 18px;z-index:60;box-shadow:0 4px 16px #0006}
 #cfm{width:min(340px,calc(100% - 32px))}#cfm p{margin:4px 0 16px;font-size:16px;line-height:1.4}
 #cfm .row{justify-content:flex-end;gap:8px}#cfm .bad{background:#e5484d;border-color:#e5484d;color:#fff;font-weight:700}
 </style></head><body>
@@ -70,10 +73,11 @@ svg .gl{stroke:var(--line)}svg .ln{fill:none;stroke:var(--acc);stroke-width:2.5}
 <nav id="nav" hidden></nav>
 <dialog id="dlg"><form id="form"><h2 id="dt"></h2><div id="df"></div><p id="de" style="color:var(--warn)"></p>
 <div class="row act"><button type="button" id="dd">Sil</button><span class="grow"></span><button type="button" id="dc">Vazgeç</button><button class="pri">Kaydet</button></div></form></dialog>
+<div id="toast" hidden></div>
 <dialog id="cfm"><p id="cm"></p><div class="row"><button type="button" id="cn">Vazgeç</button><button type="button" id="cy" class="pri">Tamam</button></div></dialog>
 <script>
 "use strict";
-const VER="2.4";
+const VER="2.5";
 function cfm(msg,yes,no,danger){return new Promise(r=>{const d=document.getElementById("cfm"),Y=document.getElementById("cy"),N=document.getElementById("cn");
   document.getElementById("cm").textContent=msg;Y.textContent=yes||"Tamam";Y.className=danger?"bad":"pri";N.textContent=no||"Vazgeç";N.hidden=no===null;
   let done=false;const end=v=>{if(done)return;done=true;d.close();r(v)};
@@ -98,7 +102,7 @@ const TYT=[["tr","Türkçe",40],["tar","Tarih",5],["cog","Coğrafya",5],["fel","
 const exSubs=t=>t==="TYT"?TYT:FIELDS[t.slice(4)].ayt;
 const tl=t=>t==="TYT"?"TYT":"AYT ("+(t.slice(4)==="SOZ"?"SÖZ":t.slice(4))+")";
 
-const blank=f=>({v:2,field:f||null,theme:"mavi",subjects:f?[...FIELDS[f].sub]:[],log:{},run:null,tasks:{},blocks:{},exams:[],u:0});
+const blank=f=>({v:2,field:f||null,theme:"mavi",subjects:f?[...FIELDS[f].sub]:[],log:{},run:null,tasks:{},blocks:{},exams:[],kt:[],u:0});
 const norm=o=>{const d=Object.assign(blank(),o);d.exams=(d.exams||[]).filter(x=>x&&x.r&&!Array.isArray(x.r));return d};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 let D=blank(),U=null,FBR=null,ready=false,booting=true,amode="giris",aerr="",regBusy=false,authBusy=false,unsub=null,pt=null,sync={t:0,err:""};
@@ -392,7 +396,7 @@ function examForm(x){
       if(d<0||y<0||b<0||d+y+b!==c)return n+": doğru + yanlış toplamı "+c+" soruyu geçemez.";
       r[id]=[d,y,b];
     }
-    const o={t,date:f.date,n:f.n.trim(),r};if(x)Object.assign(x,o);else D.exams.push(o);D.exams.sort((a,b)=>a.date.localeCompare(b.date));
+    const o={t,date:f.date,n:f.n.trim(),r};if(x&&x.q&&JSON.stringify(x.r)!==JSON.stringify(r))delete x.q;if(x)Object.assign(x,o);else D.exams.push(o);D.exams.sort((a,b)=>a.date.localeCompare(b.date));
   },x&&(()=>D.exams.splice(D.exams.indexOf(x),1)));
 }
 function chart(a,t){
@@ -405,11 +409,170 @@ function analysis(a,t){
   const rows=exSubs(t).map(([id,n,c])=>({n,c,avg:last.reduce((s,x)=>s+exNet(x,id),0)/last.length})).sort((p,q)=>p.avg/p.c-q.avg/q.c);
   return '<div class="card"><h2>Ders analizi</h2><p class="mut">Son '+last.length+" denemenin ortalaması, zayıftan güçlüye.</p>"+rows.map(r=>'<div class="item"><div class="grow"><div class="row"><span class="grow">'+r.n+'</span><span class="mut">'+num(r.avg)+" / "+r.c+' net</span></div><div class="bar"><i style="width:'+Math.max(r.avg,0)/r.c*100+'%"></i></div></div></div>').join("")+"</div>";
 }
+/* ---- Sınav sonuç belgesi (PDF) okuyucu ---- */
+/* PDF'ten gelen parçalar {s,x,y,w,h} → deneme sonucu. Her parça tablonun bir hücresi; sütunlar başlıkların konumundan bulunur. */
+const nk=s=>String(s).toLocaleLowerCase("tr").replace(/ı/g,"i").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]/g,"");
+const HEAD={turkce:"tr",turkdiliveedebiyati:"edb",edebiyat:"edb",tarih:"tar",tarih1:"tar",tarih2:"tar2",cografya:"cog",cografya1:"cog",cografya2:"cog2",felsefe:"fel",felsefegrubu:"felg",dinkulturu:"din",dinkulturuveahlakbilgisi:"din",matematik:"mat",fizik:"fiz",kimya:"kim",biyoloji:"bio"};
+/* PDF'te "fı, ft, ti, tı" birleşik harfleri bilinmeyen karakter (\0) olarak gelir. Genişliğinden ayırt edilir, ti/tı Türkçe ünlü uyumuyla seçilir. */
+function prepItems(items){
+  return items.filter(i=>i.s!=="").map(i=>{
+    let s=i.s;
+    if(s.includes("\0")){const r=i.h?i.w/i.h:0,c=s.length===1?(r<.54?"\u0001":r>.6?"\u0002":"\u0003"):"\u0003";s=s.replace(/\0/g,c)}
+    return {s,x:i.x,y:i.y};
+  });
+}
+function fixLig(str){
+  return str.replace(/\u0001/g,"fı").replace(/\u0002/g,"ft").replace(/\u0003/g,(m,off,full)=>{
+    const pre=full.slice(0,off),post=full.slice(off+1);
+    if(/^f/i.test(post)||/^k(?![a-zçğıöşü])/i.test(post))return "ti";
+    const v=pre.match(/[aeıioöuü](?=[^aeıioöuü]*$)/i);
+    return v&&/[aıou]/i.test(v[0])?"tı":"ti";
+  }).replace(/\s+/g," ").trim();
+}
+function parseSonuc(pages,field){
+  const err=m=>({err:m}),P=pages.map(prepItems);
+  const kp=P.filter(p=>p.some(i=>nk(i.s).includes("konuanalizi")));
+  if(!kp.length)return err("Bu belgede \"Konu analizi\" bölümü yok. Sınav sonuç belgesinin tamamını (konu analizi sayfasıyla birlikte) yükle.");
+  const rows=[],unknown=[];let cur=null;
+  for(const p of kp){
+    const nos=p.filter(i=>i.s.trim()==="No");if(!nos.length)return err("Konu analizi tablosunu tanıyamadım.");
+    const y0=nos[0].y,heads=nos.filter(i=>Math.abs(i.y-y0)<2).sort((a,b)=>a.x-b.x);
+    for(let g=0;g<heads.length;g++){
+      const gx=heads[g].x,nx=g+1<heads.length?heads[g+1].x:1e9,inG=i=>i.x>=gx-6&&i.x<nx-6;
+      const hx=k=>{const f=p.find(i=>inG(i)&&Math.abs(i.y-y0)<2&&nk(i.s)===k);return f?f.x:null};
+      const dc=hx("dc"),oc=hx("oc"),so=hx("so"),cz=hx("czm");
+      if(dc===null||oc===null||so===null||cz===null)return err("Konu analizi sütunlarını tanıyamadım.");
+      const items=p.filter(i=>inG(i)&&i.y<y0-3).sort((a,b)=>b.y-a.y),cl=[];
+      for(const i of items){const c=cl[cl.length-1];if(c&&Math.abs(i.y-c.y)<3)c.it.push(i);else cl.push({y:i.y,it:[i]})}
+      for(const c of cl){
+        const it=c.it.sort((a,b)=>a.x-b.x),no=it.find(i=>/^\d{1,3}$/.test(i.s.trim())&&i.x<gx+9);
+        if(no){
+          const pick=(lo,hi,re)=>{const f=it.find(i=>i.x>=lo&&i.x<hi&&re.test(i.s.trim()));return f?f.s.trim():""};
+          rows.push({k:cur,no:+no.s,konu:fixLig(it.filter(i=>i.x>=gx+9&&i.x<dc-5).map(i=>i.s).join("")),dc:pick(dc-5,oc-5,/^[A-E]$/),oc:pick(oc-5,so-5,/^[A-E]$/),so:pick(so-5,cz-3,/^[+\-−]$/)});
+        }else{
+          const h=fixLig(it.filter(i=>i.x<dc-5).map(i=>i.s).join(""));
+          if(h&&h.length<=28&&!/\d/.test(h)){cur=nk(h);if(!HEAD[cur])unknown.push(h)}
+        }
+      }
+    }
+  }
+  if(!rows.length)return err("Konu analizi tablosunda soru bulamadım.");
+  if(rows.some(r=>!r.k))return err("Bir dersin başlığını bulamadım.");
+  const bad=rows.find(r=>!HEAD[r.k]);if(bad)return err("Tanımadığım bir ders başlığı var: \""+unknown[0]+"\".");
+  const t=rows.some(r=>r.k==="turkce")?"TYT":"AYT-"+field,S=exSubs(t),ids=S.map(s=>s[0]);
+  const idOf=k=>{let id=HEAD[k];if(!ids.includes(id)&&id==="fel"&&ids.includes("felg"))id="felg";return id};
+  for(const r of rows){r.id=idOf(r.k);if(!ids.includes(r.id))return err("Belgedeki \""+r.k+"\" dersi bu alanda yok. Ayarlardan alanını kontrol et.")}
+  const R={},Q=[];let wrong=0;
+  for(const [id,name,c] of S){
+    const l=rows.filter(r=>r.id===id).sort((a,b)=>a.no-b.no);
+    if(l.length!==c)return err(name+": "+c+" soru bekliyordum, belgede "+l.length+" soru buldum.");
+    let d=0,y=0,b=0;
+    for(const r of l){
+      if(r.oc==="")b++;else if(r.oc===r.dc)d++;else y++;
+      if(r.so&&r.oc&&((r.so==="+")!==(r.oc===r.dc)))wrong++;
+      Q.push([id,r.no,r.konu,r.dc,r.oc]);
+    }
+    R[id]=[d,y,b];
+  }
+  if(wrong>2)return err("Belgedeki doğru/yanlış işaretleri ile cevaplar uyuşmuyor, okuma hatalı olabilir.");
+  /* sayfa 1'deki TOPLAM satırı ile karşılaştır */
+  const p1=P[0]||[],tp=p1.find(i=>i.s.trim()==="TOPLAM");
+  if(tp&&t==="TYT"){
+    const n=p1.filter(i=>Math.abs(i.y-tp.y)<2&&i.x>tp.x+20&&/^\d+$/.test(i.s.trim())).sort((a,b)=>a.x-b.x).map(i=>+i.s);
+    const sum=[0,1,2].map(k=>Object.values(R).reduce((a,v)=>a+v[k],0));
+    if(n.length>=4&&(n[1]!==sum[0]||n[2]!==sum[1]||n[3]!==sum[2]))return err("Belgedeki toplam ("+n[1]+" doğru, "+n[2]+" yanlış, "+n[3]+" boş) benim hesabımla ("+sum.join(", ")+") uyuşmuyor.");
+  }
+  /* sınav adı ve tarihi */
+  const lab=k=>p1.find(i=>nk(i.s)===k);
+  let date="",name="";
+  const ld=lab("sinavtarihi");
+  if(ld){const v=p1.filter(i=>i.s.trim()&&Math.abs(i.y-ld.y)<4&&i.x>ld.x+20).sort((a,b)=>a.x-b.x)[0];const m=v&&/(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(v.s);if(m)date=m[3]+"-"+pad(+m[2])+"-"+pad(+m[1])}
+  const ln=lab("sinavadi");
+  if(ln){const v=p1.filter(i=>i.s.trim()&&Math.abs(i.y-ln.y)<9&&i.x>ln.x+20&&i.x<450).sort((a,b)=>b.y-a.y)[0];if(v)name=v.s.split("(")[0].replace(/^\s*\d+\s*-\s*/,"").trim()}
+  return {t,date,n:name,r:R,q:Q};
+}
+
+
+/* PDF içe aktarma: okuyucu kütüphane ilk kullanımda indirilir. Belge cihazdan dışarı gönderilmez, telefonda okunur. */
+const PDFJS="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/";
+const openA=new Set(),akey=x=>x.t+"|"+x.date+"|"+x.n,kn=i=>(D.kt||[])[i]||"";
+function toast(m){const t=$("#toast");if(!m){t.hidden=true;return}t.textContent=m;t.hidden=false}
+function loadPdfJs(){
+  if(window.pdfjsLib)return Promise.resolve();
+  return new Promise((res,rej)=>{
+    const s=document.createElement("script");s.src=PDFJS+"pdf.min.js";
+    s.onload=async()=>{try{const w=await (await fetch(PDFJS+"pdf.worker.min.js")).text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:"text/javascript"}));res()}catch(e){rej(e)}};
+    s.onerror=()=>rej(new Error("indirilemedi"));document.head.appendChild(s);
+  });
+}
+async function readPdfPages(file){
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,pages=[];
+  for(let n=1;n<=Math.min(doc.numPages,8);n++){
+    const tc=await (await doc.getPage(n)).getTextContent();
+    pages.push(tc.items.map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width,h:i.height})));
+  }
+  return pages;
+}
+async function importPdf(file){
+  toast("Belge okunuyor…");
+  try{await loadPdfJs()}catch(e){toast();return note("Okuyucu indirilemedi. İnternet bağlantını kontrol edip tekrar dene. İlk seferde internet gerekir.")}
+  let res;
+  try{res=parseSonuc(await readPdfPages(file),D.field)}catch(e){toast();return note("Bu dosya okunamadı. Sınav sonuç belgesinin PDF'ini seçtiğinden emin ol.")}
+  toast();
+  if(res.err)return note(res.err);
+  showImport(res);
+}
+function showImport(res){
+  const S=exSubs(res.t);let T=0;
+  const rows=S.map(([id,n])=>{const v=res.r[id],nt=v[0]-v[1]/4;T+=nt;return '<div class="item"><div class="grow">'+n+'<div class="mut">'+v[0]+" doğru · "+v[1]+" yanlış · "+v[2]+" boş</div></div><b>"+num(nt)+"</b></div>"}).join("");
+  ask("Sonuç belgesi okundu",[{l:"Tarih",n:"date",type:"date",v:res.date||today(),req:1},{l:"Yayın / ad",n:"n",v:res.n},{html:'<p class="mut">'+tl(res.t)+" · toplam <b>"+num(T)+" net</b>. Kontrol edip kaydet, altında eksiklerin ve hataların çıkacak.</p>"+rows}],f=>{
+    if(D.exams.some(x=>x.t===res.t&&x.date===f.date&&JSON.stringify(x.r)===JSON.stringify(res.r)))return "Bu deneme zaten ekli.";
+    const kt=D.kt=D.kt||[];
+    const q=res.q.map(([id,no,k,dc,oc])=>{let i=kt.indexOf(k);if(i<0){kt.push(k);i=kt.length-1}return [id,no,i,dc,oc]});
+    const o={t:res.t,date:f.date,n:f.n.trim(),r:res.r,q};
+    D.exams.push(o);D.exams.sort((a,b)=>a.date.localeCompare(b.date));etype=res.t;openA.add(akey(o));
+  });
+}
+document.addEventListener("change",e=>{
+  if(e.target.id!=="pdf"||!e.target.files[0])return;
+  const f=e.target.files[0];e.target.value="";importPdf(f);
+});
+
+/* eksiklerim / hatalarım: kaçırılan soruları derse ve konuya göre gruplar */
+function examAnalysis(x){
+  const S=exSubs(x.t),by={};
+  for(const [id,no,ki,dc,oc] of x.q){if(oc===dc)continue;(by[id]=by[id]||[]).push({no,k:kn(ki),dc,oc})}
+  const subs=S.map(([id,n,c])=>({n,c,l:(by[id]||[]).sort((a,b)=>a.no-b.no)})).filter(s=>s.l.length).sort((a,b)=>b.l.length/b.c-a.l.length/a.c||b.l.length-a.l.length);
+  if(!subs.length)return '<p class="mut">Hiç soru kaçırmamışsın.</p>';
+  const wr=s=>s.l.filter(q=>q.oc).length,bo=s=>s.l.length-wr(s);
+  const chartHtml=subs.map(s=>'<div class="item"><div class="grow"><div class="row"><span class="grow">'+s.n+'</span><span class="mut">'+wr(s)+" yanlış · "+bo(s)+' boş</span></div><div class="bar2"><i style="width:'+wr(s)/s.c*100+'%;background:var(--warn)"></i><i style="width:'+bo(s)/s.c*100+'%;background:var(--mut)"></i></div></div></div>').join("");
+  const det=subs.map((s,i)=>{
+    const g={};s.l.forEach(q=>{(g[q.k]=g[q.k]||[]).push(q)});
+    const gl=Object.entries(g).sort((a,b)=>b[1].length-a[1].length||a[1][0].no-b[1][0].no);
+    return "<details"+(i===0?" open":"")+"><summary><b>"+s.n+'</b> <span class="mut">· '+s.l.length+" soru kaçırdın</span></summary>"+gl.map(([k,qs])=>'<div class="item"><div class="grow"><b>'+esc(k||"Konu bilgisi yok")+"</b>"+(qs.length>1?' <span class="mut">· '+qs.length+" soru</span>":"")+'<div class="mut">'+qs.map(q=>"Soru "+q.no+(q.oc?" (yanlış: "+q.oc+", doğru: "+q.dc+")":" (boş, doğru: "+q.dc+")")).join(" · ")+"</div></div></div>").join("")+"</details>";
+  }).join("");
+  return '<div class="ana"><h2>Eksiklerim / Hatalarım</h2><p class="mut">Her dersin ne kadarını kaçırdığın. Sarı yanlış, gri boş.</p>'+chartHtml+"<h2 style='margin-top:14px'>Konulara göre</h2>"+det+"</div>";
+}
+function topCard(a){
+  const m={};
+  for(const x of a){if(!x.q)continue;const nm=Object.fromEntries(exSubs(x.t).map(s=>[s[0],s[1]]));
+    for(const [id,no,ki,dc,oc] of x.q){const k=nm[id]+" · "+kn(ki),e=m[k]=m[k]||{k,m:0,n:0};e.n++;if(oc!==dc)e.m++}}
+  const l=Object.values(m).filter(e=>e.m>0).sort((p,q)=>q.m-p.m||q.m/q.n-p.m/p.n).slice(0,8);
+  if(!l.length)return "";
+  return '<div class="card"><h2>En çok kaçırdığın konular</h2><p class="mut">Belge yüklediğin denemelerin hepsinde, konu başına kaçırılan soru.</p>'+l.map(e=>'<div class="item"><div class="grow"><div class="row"><span class="grow">'+esc(e.k)+'</span><span class="mut">'+e.m+" / "+e.n+' soru</span></div><div class="bar"><i style="width:'+e.m/e.n*100+'%"></i></div></div></div>').join("")+"</div>";
+}
 V.deneme=()=>{
   const ts=["TYT","AYT-"+D.field];if(!ts.includes(etype))etype="TYT";
   const a=D.exams.filter(x=>x.t===etype);
-  return '<h1>Denemeler</h1><div class="tabs">'+ts.map(t=>btn(tl(t),()=>{etype=t;render()},etype===t?"on":"")).join("")+'</div><div class="card"><h2>Toplam net</h2>'+chart(a.slice(-12),etype)+"</div>"+btn("+ Deneme ekle",()=>examForm(),"pri")+"<br><br>"+analysis(a,etype)+
-  a.slice().reverse().map(x=>'<div class="card"><div class="row"><div class="grow"><b>'+num(total(x))+" net</b><div class='mut'>"+label(x.date,{day:"numeric",month:"long"})+(x.n?" · "+esc(x.n):"")+"</div></div>"+btn("⋯",()=>examForm(x))+"</div>"+exSubs(x.t).map(([id,n])=>{const v=x.r[id]||[0,0,0];return '<div class="item"><div class="grow">'+n+'<div class="mut">'+v[0]+" doğru · "+v[1]+" yanlış · "+v[2]+" boş</div></div><b>"+num(exNet(x,id))+"</b></div>"}).join("")+"</div>").join("");
+  return '<h1>Denemeler</h1><div class="tabs">'+ts.map(t=>btn(tl(t),()=>{etype=t;render()},etype===t?"on":"")).join("")+'</div><div class="card"><h2>Toplam net</h2>'+chart(a.slice(-12),etype)+"</div>"+
+  btn("+ Tek tek ders gir",()=>examForm(),"pri pickf")+btn("📄 Sınav sonuç belgesi (PDF) yükle",()=>$("#pdf").click(),"pickf")+'<input type="file" id="pdf" accept="application/pdf,.pdf" hidden>'+
+  analysis(a,etype)+(a.filter(x=>x.q).length>=2?topCard(a):"")+
+  a.slice().reverse().map(x=>{
+    const k=akey(x),op=openA.has(k);
+    return '<div class="card"><div class="row"><div class="grow"><b>'+num(total(x))+" net</b><div class='mut'>"+label(x.date,{day:"numeric",month:"long"})+(x.n?" · "+esc(x.n):"")+"</div></div>"+btn("⋯",()=>examForm(x))+"</div>"+
+    exSubs(x.t).map(([id,n])=>{const v=x.r[id]||[0,0,0];return '<div class="item"><div class="grow">'+n+'<div class="mut">'+v[0]+" doğru · "+v[1]+" yanlış · "+v[2]+" boş</div></div><b>"+num(exNet(x,id))+"</b></div>"}).join("")+
+    (x.q?'<div style="margin-top:12px">'+btn(op?"Analizi gizle":"Eksiklerim / Hatalarım / Analiz",()=>{op?openA.delete(k):openA.add(k);render()},"pickf")+(op?examAnalysis(x):"")+"</div>":"")+"</div>";
+  }).join("");
 };
 
 V.grafik=()=>{
