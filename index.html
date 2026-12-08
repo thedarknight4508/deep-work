@@ -74,10 +74,12 @@ svg .gl{stroke:var(--line)}svg .ln{fill:none;stroke:var(--acc);stroke-width:2.5}
 <dialog id="dlg"><form id="form"><h2 id="dt"></h2><div id="df"></div><p id="de" style="color:var(--warn)"></p>
 <div class="row act"><button type="button" id="dd">Sil</button><span class="grow"></span><button type="button" id="dc">Vazgeç</button><button class="pri">Kaydet</button></div></form></dialog>
 <div id="toast" hidden></div>
+<input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
+<input type="file" id="file" accept=".json,application/json" hidden>
 <dialog id="cfm"><p id="cm"></p><div class="row"><button type="button" id="cn">Vazgeç</button><button type="button" id="cy" class="pri">Tamam</button></div></dialog>
 <script>
 "use strict";
-const VER="2.5";
+const VER="2.6";
 function cfm(msg,yes,no,danger){return new Promise(r=>{const d=document.getElementById("cfm"),Y=document.getElementById("cy"),N=document.getElementById("cn");
   document.getElementById("cm").textContent=msg;Y.textContent=yes||"Tamam";Y.className=danger?"bad":"pri";N.textContent=no||"Vazgeç";N.hidden=no===null;
   let done=false;const end=v=>{if(done)return;done=true;d.close();r(v)};
@@ -565,7 +567,7 @@ V.deneme=()=>{
   const ts=["TYT","AYT-"+D.field];if(!ts.includes(etype))etype="TYT";
   const a=D.exams.filter(x=>x.t===etype);
   return '<h1>Denemeler</h1><div class="tabs">'+ts.map(t=>btn(tl(t),()=>{etype=t;render()},etype===t?"on":"")).join("")+'</div><div class="card"><h2>Toplam net</h2>'+chart(a.slice(-12),etype)+"</div>"+
-  btn("+ Tek tek ders gir",()=>examForm(),"pri pickf")+btn("📄 Sınav sonuç belgesi (PDF) yükle",()=>$("#pdf").click(),"pickf")+'<input type="file" id="pdf" accept="application/pdf,.pdf" hidden>'+
+  btn("+ Tek tek ders gir",()=>examForm(),"pri pickf")+btn("📄 Sınav sonuç belgesi (PDF) yükle",()=>$("#pdf").click(),"pickf")+
   analysis(a,etype)+(a.filter(x=>x.q).length>=2?topCard(a):"")+
   a.slice().reverse().map(x=>{
     const k=akey(x),op=openA.has(k);
@@ -593,7 +595,7 @@ V.ayar=()=>{
   '<div class="card"><h2>Bildirim</h2><p class="mut">Süre çalışırken bildirim panelinde Duraklat / Devam düğmesi çıkar, uygulamayı açmadan süreyi durdurup başlatabilirsin. Durum: <b>'+(nOn()?"Açık":"Kapalı")+"</b></p>"+btn(nOn()?"Bildirimi kapat":"Bildirimi aç",toggleNotif)+"</div>"+
   '<div class="card"><h2>Alan</h2><p class="mut">Şu an: <b>'+FIELDS[D.field].n+"</b>. Deneme ekranı bu alana göre hazırlanır.</p>"+btn("Alanı değiştir",changeField)+"</div>"+
   '<div class="card"><h2>Hesap</h2>'+(cloud?"<p>Kullanıcı adı: <b>"+esc(U.name)+'</b></p><p class="mut">'+syncText()+"</p>"+btn("Çıkış yap",logout):'<p class="mut">Hesapsız kullanıyorsun. Kayıtların yalnızca bu cihazda duruyor.</p>'+btn("Hesap aç / giriş yap",leaveLocal,"pri"))+"</div>"+
-  '<div class="card"><h2>Yedek</h2><p class="mut">İstersen kayıtlarının bir kopyasını dosya olarak indir.</p><div class="row">'+btn("Yedek al",backup)+btn("Yedekten yükle",()=>$("#file").click())+'</div><input type="file" id="file" accept=".json,application/json" hidden></div>'+
+  '<div class="card"><h2>Yedek</h2><p class="mut">İstersen kayıtlarının bir kopyasını dosya olarak indir.</p><div class="row">'+btn("Yedek al",backup)+btn("Yedekten yükle",()=>$("#file").click())+'</div></div>'+
   '<p class="mut" style="text-align:center">Deep Work sürüm '+VER+"</p>";
 };
 function backup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:"application/json"}));a.download="deepwork-yedek-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
