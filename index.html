@@ -77,9 +77,10 @@ svg .gl{stroke:var(--line)}svg .ln{fill:none;stroke:var(--acc);stroke-width:2.5}
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <dialog id="cfm"><p id="cm"></p><div class="row"><button type="button" id="cn">Vazgeç</button><button type="button" id="cy" class="pri">Tamam</button></div></dialog>
+<script src="program.js"></script>
 <script>
 "use strict";
-const VER="2.6";
+const VER="2.7";
 function cfm(msg,yes,no,danger){return new Promise(r=>{const d=document.getElementById("cfm"),Y=document.getElementById("cy"),N=document.getElementById("cn");
   document.getElementById("cm").textContent=msg;Y.textContent=yes||"Tamam";Y.className=danger?"bad":"pri";N.textContent=no||"Vazgeç";N.hidden=no===null;
   let done=false;const end=v=>{if(done)return;done=true;d.close();r(v)};
@@ -104,7 +105,7 @@ const TYT=[["tr","Türkçe",40],["tar","Tarih",5],["cog","Coğrafya",5],["fel","
 const exSubs=t=>t==="TYT"?TYT:FIELDS[t.slice(4)].ayt;
 const tl=t=>t==="TYT"?"TYT":"AYT ("+(t.slice(4)==="SOZ"?"SÖZ":t.slice(4))+")";
 
-const blank=f=>({v:2,field:f||null,theme:"mavi",subjects:f?[...FIELDS[f].sub]:[],log:{},run:null,tasks:{},blocks:{},exams:[],kt:[],u:0});
+const blank=f=>({v:2,field:f||null,theme:"mavi",subjects:f?[...FIELDS[f].sub]:[],log:{},run:null,tasks:{},blocks:{},exams:[],kt:[],pv:"",u:0});
 const norm=o=>{const d=Object.assign(blank(),o);d.exams=(d.exams||[]).filter(x=>x&&x.r&&!Array.isArray(x.r));return d};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 let D=blank(),U=null,FBR=null,ready=false,booting=true,amode="giris",aerr="",regBusy=false,authBusy=false,unsub=null,pt=null,sync={t:0,err:""};
@@ -320,7 +321,7 @@ const COL={mavi:["Mavi","#3f6ee8"],yesil:["Yeşil","#1f9d6e"],turuncu:["Turuncu"
 function taskForm(k,t){
   const v=t||{s:D.subjects[0],n:"",m:"",q:""};
   ask(label(k,{weekday:"long"})+" görevi",[{l:"Ders",n:"s",opts:[...new Set([v.s,...D.subjects])].filter(Boolean),v:v.s},{l:"Ne yapılacak?",n:"n",v:v.n},{l:"Hedef süre (dakika)",n:"m",type:"number",v:v.m},{l:"Hedef soru sayısı",n:"q",type:"number",v:v.q}],
-  f=>{if(!f.s)return "Önce Sayaç ekranından bir ders ekle.";const o={s:f.s,n:f.n.trim(),m:+f.m||0,q:+f.q||0,d:t?t.d:false};D.tasks[k]=D.tasks[k]||[];if(t)Object.assign(t,o);else D.tasks[k].push(o)},
+  f=>{if(!f.s)return "Önce Sayaç ekranından bir ders ekle.";const o={s:f.s,n:f.n.trim(),m:+f.m||0,q:+f.q||0,d:t?t.d:false};D.tasks[k]=D.tasks[k]||[];if(t){delete t.p;Object.assign(t,o)}else D.tasks[k].push(o)},
   t&&(()=>D.tasks[k].splice(D.tasks[k].indexOf(t),1)));
 }
 function coach(w){
@@ -346,7 +347,7 @@ function blockForm(b,k,sm){
     const s=mins(f.s),e=mins(f.e)||1440;
     if(s<360)return "Çizelge 06:00'da başlıyor.";if(e<=s)return "Bitiş başlangıçtan sonra olmalı.";
     if(list.some(x=>x!==b&&s<x.e&&e>x.s))return "Bu saatler başka bir blokla çakışıyor.";
-    const o={n:f.n.trim(),s,e,c:Object.keys(COL).find(x=>COL[x][0]===f.c)||""};if(b)Object.assign(b,o);else list.push(o);list.sort((a,c)=>a.s-c.s)},
+    const o={n:f.n.trim(),s,e,c:Object.keys(COL).find(x=>COL[x][0]===f.c)||""};if(b){delete b.p;Object.assign(b,o)}else list.push(o);list.sort((a,c)=>a.s-c.s)},
   b&&(()=>list.splice(list.indexOf(b),1)));
 }
 function calCol(k){
@@ -357,6 +358,30 @@ function calCol(k){
     return '<button type="button" class="ev" data-a="'+id+'" style="top:'+(b.s-T0)*PX/60+"px;height:"+h+"px;--c:"+c+";--t:"+(COL[b.c]?"#fff":"var(--ai)")+'"><b>'+esc(b.n)+"</b>"+(h>34?"<span>"+hm(b.s)+"–"+hm(b.e)+"</span>":"")+"</button>";
   }).join("");
   return '<div class="dc'+(isT?" today":"")+'" data-k="'+k+'">'+ev+(isT&&nm>=T0?'<div class="now" style="top:'+(nm-T0)*PX/60+'px"></div>':"")+"</div>";
+}
+/* hazır program (program.js): bugünden itibaren 6 hafta takvime yazılır. Elle eklediklerin ve geçmiş günler değişmez. İşaretlediklerin korunur. */
+const PWEEKS=6;
+function applyProgram(){
+  const P=window.PROGRAM;if(!P)return 0;let n=0;
+  for(let i=0;i<PWEEKS*7;i++){
+    const k=shift(today(),i),items=P.days[new Date(k+"T12:00").getDay()]||[];
+    const oldT=D.tasks[k]||[],oldB=D.blocks[k]||[],dn={};
+    oldT.forEach(t=>{if(t.p&&t.d)dn[t.s+"|"+t.n]=1});
+    const nt=oldT.filter(t=>!t.p),nb=oldB.filter(b=>!b.p);
+    items.forEach(it=>{
+      const s=mins(it.a),e=mins(it.b),title=it.t?it.s+(it.n?": "+it.n:""):(it.n||it.s);
+      nb.push({n:title,s,e,c:it.c||"",p:1});n++;
+      if(it.t)nt.push({s:it.s,n:it.n||"",m:e-s,q:0,d:!!dn[it.s+"|"+(it.n||"")],p:1});
+    });
+    nb.sort((a,c)=>a.s-c.s);D.tasks[k]=nt;D.blocks[k]=nb;
+  }
+  D.pv=window.PROGRAM_VER||"";save();return n;
+}
+function programCard(){
+  if(!window.PROGRAM)return "";
+  const fresh=D.pv!==PROGRAM_VER;
+  return '<div class="card"><h2>'+(fresh?"Yeni program hazır":"Hazır program")+'</h2><p class="mut">'+esc(PROGRAM.name)+" · sürüm "+esc(PROGRAM_VER)+(fresh?(D.pv?". Takvimine uygulanan sürüm: "+esc(D.pv)+".":". Henüz takvime uygulanmadı."):". Takvimine uygulanmış durumda.")+" Bugünden itibaren "+PWEEKS+" hafta yazılır. Elle eklediklerine ve geçmiş günlere dokunulmaz.</p>"+
+  btn(fresh?"Programı uygula":"Yeniden uygula",()=>cfm("Program bugünden itibaren "+PWEEKS+" haftalık takvime yazılsın mı? Önceki program kayıtları yenisiyle değişir.","Uygula","Vazgeç").then(ok=>{if(ok){const n=applyProgram();toast(n+" kayıt yazıldı");setTimeout(()=>toast(""),2500);render()}}),fresh?"pri":"")+"</div>";
 }
 V.takvim=()=>{
   const W=wide(),w=week(),ds=W?w:[day],n=ds.length,step=W?7:1,td=today();
@@ -370,7 +395,7 @@ V.takvim=()=>{
     return '<div class="chip'+(t.d?" done":"")+'">'+btn(t.d?"✓":"○",()=>{t.d=!t.d;save();render()},"ck")+btn(esc(t.s+(t.n?": "+t.n:""))+(!W&&det?"<small>"+det+"</small>":""),()=>taskForm(k,t),"ct")+"</div>";
   }).join("")+btn("+",()=>taskForm(k),"addt")+"</div>").join("")+"</div>";
   const gb='<div class="cg gb" style="--n:'+n+'"><div class="tc">'+[...Array(19)].map((_,i)=>'<span style="top:'+i*PX+'px">'+pad((i+6)%24)+":00</span>").join("")+"</div>"+ds.map(calCol).join("")+"</div>";
-  return "<h1>Takvim</h1>"+bar+'<div class="cal'+(W?"":" d")+'" style="--px:'+PX+'px">'+head+ad+gb+'</div><br><div class="card"><h2>Koç özeti</h2>'+esc(coach(w))+"</div>"+
+  return "<h1>Takvim</h1>"+(window.PROGRAM&&D.pv!==PROGRAM_VER?programCard()+"<br>":"")+bar+'<div class="cal'+(W?"":" d")+'" style="--px:'+PX+'px">'+head+ad+gb+'</div><br><div class="card"><h2>Koç özeti</h2>'+esc(coach(w))+"</div>"+(window.PROGRAM&&D.pv===PROGRAM_VER?"<br>"+programCard()+"<br>":"")+
   btn("Geçen haftanın programını kopyala",()=>{
     if(w.some(k=>(D.tasks[k]||[]).length||(D.blocks[k]||[]).length))return note("Bu haftada zaten kayıt var.");
     let c=0;w.forEach(k=>{const p=shift(k,-7),ot=D.tasks[p]||[],ob=D.blocks[p]||[];c+=ot.length+ob.length;D.tasks[k]=ot.map(t=>({...t,d:false}));D.blocks[k]=ob.map(b=>({...b}))});
@@ -648,7 +673,8 @@ async function checkUpdate(){
     if(!navigator.onLine)return;
     const r=await fetch("index.html",{cache:"no-store"});if(!r.ok)return;
     const m=/const VER="([^"]+)"/.exec(await r.text());
-    if(m&&m[1]!==VER&&!$("#dlg").open){
+    let pm=null;try{const pr=await fetch("program.js",{cache:"no-store"});if(pr.ok)pm=/PROGRAM_VER="([^"]+)"/.exec(await pr.text())}catch(e){}
+    if(((m&&m[1]!==VER)||(pm&&pm[1]!==window.PROGRAM_VER))&&!$("#dlg").open){
       const last=+store.get("dw-reload")||0;
       if(Date.now()-last>60000){store.set("dw-reload",String(Date.now()));location.reload()}
     }
