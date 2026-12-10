@@ -1,2 +1,32 @@
-{"name":"Deep Work","short_name":"Deep Work","lang":"tr","start_url":"./","scope":"./","display":"standalone","background_color":"#0f1220","theme_color":"#0f1220",
-"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+ "id": "./",
+ "name": "Deep Work",
+ "short_name": "Deep Work",
+ "description": "YKS çalışma sayacı, haftalık program, deneme takibi ve zaman blokları.",
+ "lang": "tr",
+ "dir": "ltr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "categories": [
+  "education",
+  "productivity"
+ ],
+ "background_color": "#0f1220",
+ "theme_color": "#0f1220",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
